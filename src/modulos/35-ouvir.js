@@ -356,7 +356,7 @@
   }
   // Tela bloqueada: o celular congela a página assim que nenhum som está tocando. A voz do aparelho não conta
   // como som da página, e entre um parágrafo e outro da ElevenLabs o <audio> fica parado por um instante; nos dois
-  // casos a leitura morria no fim do trecho. Por isso, enquanto a leitura toca, um segundo <audio> repete 30 s de
+  // casos a leitura morria no fim do trecho. Por isso, enquanto a leitura toca, um segundo <audio> repete 10 s de
   // silêncio: a página segue viva e passa de um trecho para o outro. Começa em __ovTocar (dentro do toque do aluno)
   // e para em __ovEmit quando a leitura não está mais tocando.
   function __ovVivo(on) {
@@ -367,9 +367,10 @@
         return;
       }
       if (!S.vivo) {
-        // WAV de 8 kHz, 8 bits, mono; nesse formato o silêncio é o valor 128
-        let n = 8e3 * 30,
-          b = new Uint8Array(44 + n).fill(128),
+        // WAV de 44,1 kHz, 16 bits, mono: o mesmo padrão do áudio da ElevenLabs (mp3_44100). Com um silêncio de
+        // 8 kHz, o celular baixava a qualidade de tudo o que tocava junto, e a voz saía abafada.
+        let n = 44100 * 2 * 10,
+          b = new Uint8Array(44 + n),
           d = new DataView(b.buffer),
           txt = (o, t) => [...t].forEach((c, i) => (b[o + i] = c.charCodeAt(0)));
         txt(0, "RIFF");
@@ -378,10 +379,10 @@
         d.setUint32(16, 16, !0);
         d.setUint16(20, 1, !0);
         d.setUint16(22, 1, !0);
-        d.setUint32(24, 8e3, !0);
-        d.setUint32(28, 8e3, !0);
-        d.setUint16(32, 1, !0);
-        d.setUint16(34, 8, !0);
+        d.setUint32(24, 44100, !0);
+        d.setUint32(28, 88200, !0);
+        d.setUint16(32, 2, !0);
+        d.setUint16(34, 16, !0);
         txt(36, "data");
         d.setUint32(40, n, !0);
         S.vivo = new Audio(URL.createObjectURL(new Blob([b], { type: "audio/wav" })));
