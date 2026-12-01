@@ -3,6 +3,7 @@
   // A fila é feita de frases curtas, porque alguns navegadores cortam falas longas; os parágrafos servem
   // para destacar o trecho na tela e para voltar/avançar. Pausar cancela a fala e guarda a posição
   // (o "pause" do navegador não funciona no Android).
+  // Com a tela bloqueada a leitura continua: veja __ovVivo (silêncio que mantém a página viva) e __ovSessao.
   // Onde o servidor tem a chave da ElevenLabs (computador com .env, ou Vercel com a senha neste aparelho),
   // a leitura pode usar a voz dela: o app pede o áudio de um parágrafo de cada vez em /__voz (ia/voz.mjs)
   // e toca num <audio>. É pago por caractere; por isso o áudio de cada parágrafo fica guardado neste aparelho
@@ -353,8 +354,83 @@
       );
     return c.get(x);
   }
+  // Tela bloqueada: o celular congela a página assim que nenhum som está tocando. A voz do aparelho não conta
+  // como som da página, e entre um parágrafo e outro da ElevenLabs o <audio> fica parado por um instante; nos dois
+  // casos a leitura morria no fim do trecho. Por isso, enquanto a leitura toca, um segundo <audio> repete 30 s de
+  // silêncio: a página segue viva e passa de um trecho para o outro. Começa em __ovTocar (dentro do toque do aluno)
+  // e para em __ovEmit quando a leitura não está mais tocando.
+  function __ovVivo(on) {
+    let S = __ovS;
+    try {
+      if (!on) {
+        S.vivo && !S.vivo.paused && S.vivo.pause();
+        return;
+      }
+      if (!S.vivo) {
+        // WAV de 8 kHz, 8 bits, mono; nesse formato o silêncio é o valor 128
+        let n = 8e3 * 30,
+          b = new Uint8Array(44 + n).fill(128),
+          d = new DataView(b.buffer),
+          txt = (o, t) => [...t].forEach((c, i) => (b[o + i] = c.charCodeAt(0)));
+        txt(0, "RIFF");
+        d.setUint32(4, 36 + n, !0);
+        txt(8, "WAVEfmt ");
+        d.setUint32(16, 16, !0);
+        d.setUint16(20, 1, !0);
+        d.setUint16(22, 1, !0);
+        d.setUint32(24, 8e3, !0);
+        d.setUint32(28, 8e3, !0);
+        d.setUint16(32, 1, !0);
+        d.setUint16(34, 8, !0);
+        txt(36, "data");
+        d.setUint32(40, n, !0);
+        S.vivo = new Audio(URL.createObjectURL(new Blob([b], { type: "audio/wav" })));
+        S.vivo.loop = !0;
+      }
+      S.vivo.paused && S.vivo.play().catch(() => {});
+    } catch {}
+  }
+  // Tela de bloqueio e fone: mostra o que está sendo lido e liga os botões de tocar, pausar e pular parágrafo.
+  function __ovSessao() {
+    let S = __ovS,
+      ms = typeof navigator != "undefined" && navigator.mediaSession;
+    if (!ms) return;
+    let acoes = { play: __ovTocar, pause: __ovPausar, previoustrack: () => __ovPular(-1), nexttrack: () => __ovPular(1) },
+      liga = (on) => {
+        for (let [k, f] of Object.entries(acoes))
+          try {
+            ms.setActionHandler(k, on ? f : null);
+          } catch {}
+      };
+    try {
+      if (!S.on) {
+        if (!S.msK) return;
+        S.msK = "";
+        liga(!1);
+        ms.metadata = null;
+        ms.playbackState = "none";
+        return;
+      }
+      let par = S.pars[S.fila[S.i]?.p],
+        caps = S.de || new Set(S.pars.map((p) => p.cap)).size,
+        k = "1|" + S.tit + "|" + (par ? par.cap : "");
+      if (k !== S.msK) {
+        S.msK || liga(!0);
+        S.msK = k;
+        typeof MediaMetadata == "function" &&
+          (ms.metadata = new MediaMetadata({
+            title: S.tit || "Leitura em voz alta",
+            artist: par && caps > 1 ? `${S.rot || "capítulo"} ${par.cap + 1} de ${caps}` : "",
+            album: S.disc || "Audis Lab",
+          }));
+      }
+      ms.playbackState = S.play ? "playing" : "paused";
+    } catch {}
+  }
   function __ovEmit() {
     __ovTick();
+    __ovS.play || __ovVivo(!1);
+    __ovSessao();
     __ovS.listeners.forEach((f) => {
       try {
         f();
@@ -601,6 +677,7 @@
     S.play = !0;
     S.err = "";
     S.fim = !1;
+    __ovVivo(!0);
     if (S.el && S.auI === S.i && !__ovAudio().ended) {
       // continua o áudio de onde parou
       let a = __ovAudio();
