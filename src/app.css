@@ -10501,3 +10501,7 @@ b.mm-gap.done.p {
 .tc .mm-btns {
   flex-wrap: wrap;
 }
+.as-c p.tc-dica {
+  font-size: 13px;
+  color: var(--muted);
+}
