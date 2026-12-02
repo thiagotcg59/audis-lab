@@ -1,6 +1,6 @@
   // Página de um assunto do edital (/assunto?a=<id do assunto>): reúne num lugar só o que existe sobre ele.
-  // Marca de estudado (guardada no andamento do Ciclo, `est`), teoria, mapa, leitura em voz alta, blocos do Ciclo
-  // e os subtemas do Material ligados aos ramos do mapa ou achados pelo Claude ao escrever a teoria.
+  // Marca de estudado (guardada no andamento do Ciclo, `est`), teoria, mapa, leitura em voz alta, blocos do Ciclo,
+  // os subtemas do Material ligados aos ramos do mapa ou achados pelo Claude ao escrever a teoria, e o caderno do TEC (módulo 37).
   // Não guarda nada próprio e não usa IA.
   function __asCartao(titulo, estado, acoes) {
     let h = __rdR.createElement;
@@ -151,6 +151,7 @@
             : h("p", null, "Nenhum subtema do Material ligado a este assunto ainda. A ligação aparece quando a teoria é escrita ou quando você liga um ramo do mapa a um subtema."),
           h("div", { className: "mm-btns" }, h(re, { className: "qd-btn", href: "/material" }, "Abrir o Material")),
         ),
+        h(__TCCartao, { key: a.id, a }),
         h("section", { className: "as-c" }, h("span", { className: "small-label" }, "ÁUDIO"), h(__OVTempo, { disc: m?.disc || d.n.slice(0, 60) })),
       ),
       copia ? h(__TECopia, { para: { d, a }, onClose: () => setCopia(!1) }) : null,
