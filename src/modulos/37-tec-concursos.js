@@ -24,6 +24,23 @@
     }
   }
   const __tcEhTec = (u) => /(^|\.)tecconcursos\.com\.br$/i.test((() => { try { return new URL(u).hostname; } catch { return ""; } })());
+  // No Android, o link do TEC vai como "intent": o Android abre o app do TEC se ele estiver instalado e souber abrir
+  // esse endereço; se não, segue para o navegador (browser_fallback_url), como um link comum.
+  // __tcPacote: nome do app do TEC na Play Store (o "id=" do link da loja). Com ele, o Android vai direto para o app;
+  // vazio, o Android escolhe quem abre o endereço (o app do TEC, se ele se declarar para esses links).
+  var __tcPacote = "";
+  function __tcLink(u) {
+    let android = typeof navigator != "undefined" && /Android/i.test(navigator.userAgent || "");
+    if (!android || !__tcEhTec(u)) return { href: u, target: "_blank", rel: "noopener noreferrer" };
+    let x = new URL(u);
+    return {
+      href:
+        "intent://" + x.host + x.pathname + x.search + "#Intent;scheme=" + x.protocol.slice(0, -1) +
+        ";action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;" +
+        (__tcPacote ? "package=" + __tcPacote + ";" : "") +
+        "S.browser_fallback_url=" + encodeURIComponent(u) + ";end",
+    };
+  }
   function __tcSalvar(assId, url) {
     let l = { ...__tcLinks() };
     url ? (l[assId] = url) : delete l[assId];
@@ -71,7 +88,7 @@
             { className: "mm-btns" },
             h("button", { type: "submit", className: "qd-btn pri" }, "Salvar link"),
             atual ? h("button", { type: "button", className: "qd-btn", onClick: () => setEdita(!1) }, "Cancelar") : null,
-            h("a", { className: "qd-btn", href: "https://www.tecconcursos.com.br/", target: "_blank", rel: "noopener noreferrer" }, "Abrir o TEC ↗"),
+            h("a", { className: "qd-btn", ...__tcLink("https://www.tecconcursos.com.br/") }, "Abrir o TEC ↗"),
           ),
         ),
       );
@@ -84,7 +101,7 @@
       h(
         "div",
         { className: "mm-btns" },
-        h("a", { className: "qd-btn pri", href: atual, target: "_blank", rel: "noopener noreferrer" }, tec ? "Abrir no TEC ↗" : "Abrir o link ↗"),
+        h("a", { className: "qd-btn pri", ...__tcLink(atual) }, tec ? "Abrir no TEC ↗" : "Abrir o link ↗"),
         h("button", { type: "button", className: "qd-btn", onClick: abrirEdicao }, "Trocar"),
         h(
           "button",
@@ -100,7 +117,7 @@
     return u
       ? __rdR.createElement(
           "a",
-          { className: "ed-tec", href: u, target: "_blank", rel: "noopener noreferrer", title: "Abrir o caderno no TEC Concursos", "aria-label": "Abrir no TEC: " + __edNome(a.t) },
+          { className: "ed-tec", ...__tcLink(u), title: "Abrir o caderno no TEC Concursos", "aria-label": "Abrir no TEC: " + __edNome(a.t) },
           "TEC ↗",
         )
       : null;
