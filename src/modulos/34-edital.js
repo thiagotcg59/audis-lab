@@ -2,7 +2,7 @@
   // O quadro mostra em que ponto o assunto está (cor forte: marcado como estudado; cor clara: tem teoria ou mapa;
   // tracejado: nada ainda) e quantos blocos do Ciclo ele já recebeu. Tocar no quadro abre a página do assunto
   // (módulo 36), que reúne teoria, mapa, áudio, Ciclo e Material.
-  // Não guarda nada: lê o edital e o andamento do Ciclo (módulo 33), os mapas (29) e a teoria (31).
+  // Não guarda nada: lê o edital e o andamento do Ciclo (módulo 33), os mapas (29), a teoria (31) e os links do TEC (37).
   // A ligação assunto › mapa é a mesma do Ciclo (`ci` no mapa, veja __ciMapaDe).
   function __edNome(t) {
     return (
@@ -101,15 +101,20 @@
             ? "mapa criado, sem teoria"
             : "sem material";
     return h(
-      re,
-      { className: "ed-q " + (info.est ? "t" : info.st === "n" ? "n" : "m"), href: "/assunto?a=" + encodeURIComponent(a.id), title: a.t },
-      h("span", { className: "ed-q-t" }, nome),
+      "div",
+      { className: "ed-q-w" + (__tcDe(a.id) ? " com-tec" : "") },
       h(
-        "span",
-        { className: "ed-q-f" },
-        h("span", null, info.est ? "✓ estudado · " : "", estado),
-        blocos ? h("span", { className: "ed-q-b" }, blocos === 1 ? "1 bloco" : `${blocos} blocos`) : null,
+        re,
+        { className: "ed-q " + (info.est ? "t" : info.st === "n" ? "n" : "m"), href: "/assunto?a=" + encodeURIComponent(a.id), title: a.t },
+        h("span", { className: "ed-q-t" }, nome),
+        h(
+          "span",
+          { className: "ed-q-f" },
+          h("span", null, info.est ? "✓ estudado · " : "", estado),
+          blocos ? h("span", { className: "ed-q-b" }, blocos === 1 ? "1 bloco" : `${blocos} blocos`) : null,
+        ),
       ),
+      h(__TCEtiqueta, { a }),
     );
   }
   function __ED() {
@@ -150,7 +155,7 @@
           "p",
           null,
           ed.nome || "Seu edital",
-          ". Cada quadro é um assunto. Toque em um quadro para abrir a página dele, com a teoria, o mapa e o resto.",
+          ". Cada quadro é um assunto. Toque em um quadro para abrir a página dele, com a teoria, o mapa e o resto. A etiqueta TEC abre o caderno de questões do assunto.",
         ),
       ),
       !ed.discs.length

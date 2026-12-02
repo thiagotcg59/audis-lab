@@ -10439,3 +10439,65 @@ b.mm-gap.done.p {
   white-space: normal;
   text-align: left;
 }
+
+/* Caderno do TEC Concursos por assunto (src/modulos/37-tec-concursos.js) */
+.ed-q-w {
+  position: relative;
+  min-width: 0;
+  display: flex;
+}
+.ed-q-w > .ed-q {
+  flex: 1;
+}
+.ed-q-w.com-tec .ed-q-t {
+  padding-right: 44px;
+}
+.ed-tec {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  border: 1px solid #cfd5c7;
+  background: #fff;
+  color: #35432e;
+  font:
+    700 10.5px/1.5 Arial,
+    sans-serif;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.ed-tec:hover,
+.ed-tec:focus-visible {
+  border-color: #35432e;
+}
+.tc-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.tc-form input {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 9px 11px;
+  border: 1px solid #cfd5c7;
+  border-radius: 9px;
+  font:
+    14px/1.4 Arial,
+    sans-serif;
+}
+.as-c p.tc-erro {
+  color: #8a3b2e;
+  font-size: 13.5px;
+}
+.as-c p.tc-url {
+  font-size: 13.5px;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tc .mm-btns {
+  flex-wrap: wrap;
+}

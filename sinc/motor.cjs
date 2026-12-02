@@ -230,6 +230,10 @@
       lote = []; tamanho = 0;
       await local.salvarEstado(primeira ? { commit: null, base, inicial } : { commit: null, base });
     };
+    // A página "settings" do acervo vai por último: sem ela o app não abre o acervo ("Acervo incompleto"),
+    // então um aparelho que receba um envio ainda pela metade não trabalha em cima de dados parciais.
+    const porUltimo = p => (p.startsWith("db/pages/settings.") ? 1 : 0);
+    enviar.sort((x, y) => porUltimo(x.p) - porUltimo(y.p));
     for (const e of enviar) {
       const m = !e.bytes ? { caminho: e.p, apagar: true } : ehJson(e.p) ? { caminho: e.p, texto: dec.decode(e.bytes) } : { caminho: e.p, base64: paraBase64(e.bytes) };
       const t = !e.bytes ? 60 : ehJson(e.p) ? e.bytes.length + 80 : Math.ceil(e.bytes.length * 1.34) + 80;

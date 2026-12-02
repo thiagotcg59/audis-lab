@@ -55,7 +55,7 @@
     return out;
   }
   const remoto = {
-    limite: 2500000, // o Vercel recusa pedidos acima de 4,5 MB
+    limite: 1800000, // o Vercel recusa pedidos acima de 4,5 MB, e o texto cresce ao ser embrulhado no pedido
     estado: commit => pedir({ acao: "estado", commit }),
     ler: shas => pedir({ acao: "ler", shas }),
     gravar: g => pedir({ acao: "gravar", ...g }),

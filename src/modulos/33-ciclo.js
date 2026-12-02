@@ -8,11 +8,13 @@
   //                tot: { <id da disciplina>: n }, log: [{ d, k, a, s, v }],
   //                est: { <id do assunto>: "AAAA-MM-DD" (dia em que foi marcado como estudado) },
   //                v (versão do edital para a qual o andamento já foi ajustado) }
+  //   tec        { l: { <id do assunto>: "<link do caderno no TEC Concursos>" } }  (módulo 37)
   // Enquanto o aluno não mexe no edital, vale o de referência (__ciRef, módulo 32).
-  var __ciStore = { ed: null, an: null, ready: !1, loaded: !1, listeners: new Set(), err: "" };
+  var __ciStore = { ed: null, an: null, tec: null, ready: !1, loaded: !1, listeners: new Set(), err: "" };
   var __ciLSK = "audis:ci",
     __ciTK = "audis:ci-timer",
-    __ciMin = 25;
+    __ciMin = 25,
+    __ciDocs = { edital: "ed", andamento: "an", tec: "tec" }; // documento da coleção "ciclo" › campo de __ciStore
   function __ciEmit() {
     __ciStore.listeners.forEach((f) => {
       try {
@@ -22,7 +24,7 @@
   }
   function __ciLS() {
     try {
-      localStorage.setItem(__ciLSK, JSON.stringify({ ed: __ciStore.ed, an: __ciStore.an }));
+      localStorage.setItem(__ciLSK, JSON.stringify({ ed: __ciStore.ed, an: __ciStore.an, tec: __ciStore.tec }));
     } catch {}
   }
   function __ciInit() {
@@ -30,7 +32,7 @@
     __ciStore.ready = !0;
     try {
       let v = JSON.parse(localStorage.getItem(__ciLSK) || "null");
-      v && typeof v == "object" && ((__ciStore.ed = v.ed || null), (__ciStore.an = v.an || null));
+      v && typeof v == "object" && ((__ciStore.ed = v.ed || null), (__ciStore.an = v.an || null), (__ciStore.tec = v.tec || null));
     } catch {}
     (async () => {
       let db = await ka("db");
@@ -50,6 +52,7 @@
                 let x = d.data();
                 d.id === "edital" && x && Array.isArray(x.discs) && (__ciStore.ed = x);
                 d.id === "andamento" && x && typeof x == "object" && (__ciStore.an = x);
+                d.id === "tec" && x && typeof x == "object" && (__ciStore.tec = x);
               }
               __ciStore.loaded = !0;
               __ciLS();
@@ -71,7 +74,7 @@
     }, []);
   }
   function __ciSave(id, data) {
-    __ciStore[id === "edital" ? "ed" : "an"] = data;
+    __ciStore[__ciDocs[id]] = data;
     (__ciStore.pend ||= {})[id] = (__ciStore.pend[id] || 0) + 1;
     __ciLS();
     __ciEmit();
@@ -79,7 +82,7 @@
       try {
         let db = await ka("db");
         if (!db) throw { code: "unavailable" };
-        await db.doc("ciclo/" + id).set({ ...__ciStore[id === "edital" ? "ed" : "an"], up: __qdNow() });
+        await db.doc("ciclo/" + id).set({ ...__ciStore[__ciDocs[id]], up: __qdNow() });
         __ciStore.err = "";
       } catch {
         __ciStore.err = "Não foi possível salvar agora. A mudança ficou neste aparelho e é salva de novo na próxima alteração.";
