@@ -9,7 +9,7 @@
  */
 importScripts("armazem.js", "sinc-motor.js", "sinc-aparelho.js");
 const A = self.AudisArmazem;
-const S = self.AudisSinc; // sincronização com o repositório dos dados: cada gravação é marcada para subir
+const S = self.AudisSinc; // sincronização com a nuvem: cada gravação é marcada para subir
 
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", e => e.waitUntil(self.clients.claim()));

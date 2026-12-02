@@ -129,7 +129,7 @@
   Armazem.gravarAjuste = (chave, valor) => ajuste("readwrite", s => { valor === null || valor === "" ? s.delete(chave) : s.put(valor, chave); });
 
   // Sincronização (pages/sinc-aparelho.js). Banco à parte, que também não entra no pacote de dados:
-  //   sujo  caminho no repositório -> marca (documento ou imagem mudado neste aparelho e ainda não enviado)
+  //   sujo  nome do arquivo na nuvem -> marca (documento ou imagem mudado neste aparelho e ainda não enviado)
   //   kv    "estado" (o que este aparelho tinha na última sincronização) e "info" (quando foi, erro)
   let sincAberto = null;
   function abrirSinc() {

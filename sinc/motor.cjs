@@ -1,5 +1,5 @@
 /*
- * Motor da sincronização dos dados entre aparelhos, com um repositório privado do GitHub no meio.
+ * Motor da sincronização dos dados entre aparelhos, com uma cópia na nuvem (banco no Vercel) no meio.
  *
  * O mesmo arquivo roda em três lugares:
  *   - no computador (dev/server.mjs e scripts/sincronizar-dados.mjs), sobre a pasta dados/;
@@ -7,20 +7,20 @@
  *   - nos testes (testes/sinc.mjs).
  * Por isso não usa import/export nem nada próprio do Node: só crypto.subtle, TextEncoder e btoa/atob.
  *
- * O repositório guarda os mesmos arquivos da pasta dados/:
+ * A nuvem guarda os mesmos arquivos da pasta dados/:
  *   db/<coleção>/<id>.json   um documento do banco (JSON.stringify(dados, null, 2))
  *   assets/<id>.<ext>        uma imagem
  *
- * Cada aparelho lembra, para cada arquivo, a versão (sha do git) que tinha na última sincronização ("base").
- * A cada rodada compara três coisas: o que há no aparelho, o que há no repositório e a base.
- *   - só o repositório mudou   -> recebe
+ * Cada aparelho lembra, para cada arquivo, a versão (sha do conteúdo) que tinha na última sincronização ("base").
+ * A cada rodada compara três coisas: o que há no aparelho, o que há na nuvem e a base.
+ *   - só a nuvem mudou         -> recebe
  *   - só o aparelho mudou      -> envia
  *   - os dois mudaram          -> junta (veja juntar e juntarPagina) e envia o resultado
  *
  * sincronizar({ local, remoto, modo, quem })
  *   local:  { estado(), salvarEstado(e), listar(), ler(caminho), gravar(caminho, bytes), apagar(caminho), sujos(), limpar(caminho, marca) }
  *   remoto: { estado(commitConhecido), ler(shas), gravar({ esperado, mudancas, mensagem }), limite }
- *   modo:   só na primeira vez, quando os dois lados têm dados diferentes: "enviar" (vale o aparelho) ou "receber" (vale o repositório)
+ *   modo:   só na primeira vez, quando os dois lados têm dados diferentes: "enviar" (vale o aparelho) ou "receber" (vale a nuvem)
  */
 (function (global) {
   "use strict";
@@ -122,7 +122,7 @@
       const r = await remoto.ler(falta);
       const antes = out.size;
       for (const [s, b64] of Object.entries(r.blobs || {})) out.set(s, deBase64(b64));
-      if (out.size === antes) throw { code: "upstream_error", message: "O GitHub não devolveu os arquivos pedidos." };
+      if (out.size === antes) throw { code: "upstream_error", message: "A nuvem não devolveu os arquivos pedidos." };
       falta = falta.filter(s => !out.has(s));
     }
     return out;
@@ -197,7 +197,7 @@
       }
     }
 
-    // 2. O que só mudou no repositório: grava aqui.
+    // 2. O que só mudou na nuvem: grava aqui.
     if (receber.length) {
       const blobs = await baixar(remoto, receber.map(x => arvore[x.p]));
       for (const { p, L } of receber) {
@@ -209,7 +209,7 @@
     }
     for (const p of iguais) if (marcas.has(p)) await local.limpar(p, marcas.get(p));
 
-    // 3. O que só mudou aqui: envia em lotes (cada lote vira um commit).
+    // 3. O que só mudou aqui: envia em lotes (cada lote é uma gravação).
     let commit = R.commit, emLinha = true, enviados = 0;
     const grandes = [];
     let lote = [], tamanho = 0;
@@ -246,7 +246,7 @@
   async function sincronizar(o) {
     for (let t = 0; t < 4; t++) {
       try { return await rodada(o); }
-      catch (e) { if (!e || e.code !== "conflito") throw e; } // o repositório mudou entre a leitura e a gravação: recomeça
+      catch (e) { if (!e || e.code !== "conflito") throw e; } // a nuvem mudou entre a leitura e a gravação: recomeça
     }
     throw { code: "ocupado", message: "Outro aparelho está gravando ao mesmo tempo. Tente de novo em instantes." };
   }

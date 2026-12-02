@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { montarJs } from '../scripts/build.mjs';
 import { pedirVoz, vozConfigurada, chaveVoz } from '../ia/voz.mjs';
 import { carregarEnv } from '../sinc/env.mjs';
-import { sincConfigurada } from '../sinc/github.mjs';
+import { sincNoComputador as sincConfigurada } from '../sinc/remoto-http.mjs';
 import { pastaLocal, sincronizarPasta } from '../sinc/pasta.mjs';
 
 const raiz = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -100,10 +100,10 @@ async function pedirIA({ turns, tools, modelTier }) {
   throw { status: 503, code: 'unavailable', message: 'Nenhuma IA configurada no .env' };
 }
 
-// Sincronização com o repositório privado dos dados (veja sinc/). A página pergunta o estado e pede as rodadas
+// Sincronização com a nuvem, pelo endereço do Vercel (veja sinc/). A página pergunta o estado e pede as rodadas
 // (dev/sinc-pagina.js); as mesmas rotas existem no celular, respondidas por pages/sw.js.
 const sinc = { ultima: null, erro: null, escolher: false, ultimaEscrita: 0, rodando: false };
-const chaveDe = p => (p.startsWith('db/') ? p.slice(3, -5).split('/').map(decodeURIComponent).join('/') : p); // caminho no repositório -> "coleção/id" do banco
+const chaveDe = p => (p.startsWith('db/') ? p.slice(3, -5).split('/').map(decodeURIComponent).join('/') : p); // nome do arquivo -> "coleção/id" do banco
 async function estadoSinc() {
   if (!sincConfigurada()) return { disponivel: false };
   const local = pastaLocal(DADOS);
@@ -178,6 +178,6 @@ servidor.listen(PORT, '127.0.0.1', () => {
   console.log(`Audis Lab local: http://127.0.0.1:${PORT}${DIST ? '  (servindo dist/)' : ''}`);
   console.log(`Dados: ${DADOS}`);
   console.log(vozConfigurada() ? 'Voz: ElevenLabs' : 'Voz: a do aparelho (sem ELEVENLABS_API_KEY e ELEVENLABS_VOICE_ID no .env).');
-  console.log(sincConfigurada() ? `Sincronização: ligada (${process.env.AUDIS_GIT_REPO})` : 'Sincronização: desligada (sem AUDIS_GIT_TOKEN e AUDIS_GIT_REPO no .env).');
+  console.log(sincConfigurada() ? `Sincronização: ligada (${process.env.AUDIS_SINC_URL})` : 'Sincronização: desligada (sem AUDIS_SINC_URL e AUDIS_SENHA no .env).');
   console.log(temIA ? `IA: ${IA} (${MODELOS[IA].default})` : 'IA: desligada (sem chave no .env). Recursos com o Claude ficam escondidos.');
 });

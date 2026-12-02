@@ -1,11 +1,11 @@
-// Função do Vercel: leva e traz os dados do app publicado para o repositório privado dos dados no GitHub.
-// Variáveis de ambiente no Vercel (Settings › Environment Variables):
-//   AUDIS_GIT_TOKEN  token do GitHub com leitura e escrita em "Contents" só no repositório dos dados
-//   AUDIS_GIT_REPO   usuario/repositorio (privado)
-//   AUDIS_SENHA      a mesma senha da IA, digitada no app em "Dados neste aparelho"
-// O token nunca sai do servidor; o aparelho só manda a senha.
+// Função do Vercel: guarda e entrega os dados sincronizados entre os aparelhos (celular e computador).
+// Os dados ficam num banco Redis da Upstash ligado ao projeto (Vercel › Storage); veja sinc/redis.mjs.
+// Variáveis de ambiente no Vercel:
+//   KV_REST_API_URL e KV_REST_API_TOKEN   criadas pelo Vercel ao ligar o banco ao projeto
+//   AUDIS_SENHA                           a mesma senha da IA, digitada no app em "Dados neste aparelho"
+// A chave do banco nunca sai do servidor; o aparelho só manda a senha.
 import { senhaConfere } from '../ia/claude.mjs';
-import { sincConfigurada, conferirRepo, estado, ler, gravar } from '../sinc/github.mjs';
+import { sincConfigurada, testar, estado, ler, gravar } from '../sinc/redis.mjs';
 
 export default async function handler(req, res) {
   res.setHeader('cache-control', 'no-store');
@@ -14,7 +14,7 @@ export default async function handler(req, res) {
   if (!senhaConfere(req.headers['x-audis-senha'])) return res.status(401).json({ code: 'not_granted', message: 'Senha incorreta.' });
   try {
     const c = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body || {};
-    if (c.acao === 'testar') { await conferirRepo(); return res.status(200).json({ ok: true }); }
+    if (c.acao === 'testar') return res.status(200).json(await testar());
     if (c.acao === 'estado') return res.status(200).json(await estado(c.commit));
     if (c.acao === 'ler') return res.status(200).json(await ler(c.shas, 2e6)); // a resposta do Vercel tem limite de tamanho
     if (c.acao === 'gravar') return res.status(200).json(await gravar(c));

@@ -35,7 +35,7 @@
 | 28 | Quadro do tópico (aba no Material); o artefato passou a guardar imagens |
 | 29 | Plano da semana editável (aba em Missões) |
 | depois da 29 (neste projeto e no Vercel; não publicado no claude.ai) | Mapas: área própria no menu, com lacunas e agenda de revisão (etapa 1); ligação com os subtemas, Mapa × banca, pontos que faltam e atalho no Material (etapa 2) |
-| depois da 29 (no endereço do Vercel e no computador; não existe no claude.ai nem no GitHub Pages) | Sincronização entre celular, computador e git: cada gravação sobe para um repositório privado do GitHub e os outros aparelhos recebem (veja "Sincronizar celular, computador e git" no README) |
+| depois da 29 (no endereço do Vercel e no computador; não existe no claude.ai nem no GitHub Pages) | Sincronização entre celular e computador: cada gravação sobe para um banco ligado ao projeto no Vercel e os outros aparelhos recebem (veja "Sincronizar celular e computador" no README) |
 
 Antes disso, na mesma linha de evolução: Radar da banca, mapa de Conquistas, barra de entendimento dos grifos, Material único do subtema e Flashcards da banca.
 

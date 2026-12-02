@@ -1,18 +1,19 @@
 // Teste da sincronização: dois "aparelhos" (duas pastas no formato de dados/) trocando dados
-// por um GitHub simulado na memória. Não toca na pasta dados/ nem na internet.
+// por uma nuvem simulada na memória (o banco e a função api/sinc). Não toca na pasta dados/ nem na internet.
 //   npm run test:sinc
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import assert from 'node:assert/strict';
-import { githubSimulado } from './github-simulado.mjs';
+import { redisSimulado, vercelSimulado } from './nuvem-simulada.mjs';
 
-const gh = githubSimulado();
-process.env.AUDIS_GIT_API = await gh.iniciar();
-process.env.AUDIS_GIT_TOKEN = 'token-de-teste';
-process.env.AUDIS_GIT_REPO = 'aluno/audis-dados';
+const gh = redisSimulado(); // o banco onde a nuvem guarda os dados
+Object.assign(process.env, { KV_REST_API_URL: await gh.iniciar(), KV_REST_API_TOKEN: 'chave-de-teste', AUDIS_SENHA: 'senha-de-teste', UPSTASH_REDIS_REST_URL: '', UPSTASH_REDIS_REST_TOKEN: '' });
+const vercel = await vercelSimulado();
+process.env.AUDIS_SINC_URL = vercel.url;
 const { sincronizarPasta } = await import('../sinc/pasta.mjs');
-const github = await import('../sinc/github.mjs');
+const { remotoHttp } = await import('../sinc/remoto-http.mjs');
+const banco = await import('../sinc/redis.mjs');
 const motor = (await import('../sinc/motor.cjs')).default;
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'audis-sinc-'));
@@ -37,8 +38,9 @@ try {
     const r = await sincronizarPasta(A);
     assert.equal(r.enviados, 4);
     const f = gh.arquivos();
-    assert.deepEqual(Object.keys(f).filter(p => p !== 'LEIA-ME.md').sort(), ['assets/' + 'ab'.repeat(16) + '.png', 'db/mapas/m1.json', 'db/pages/errors.p1.json', 'db/quadro/com%3Adois.json']);
+    assert.deepEqual(Object.keys(f).sort(), ['assets/' + 'ab'.repeat(16) + '.png', 'db/mapas/m1.json', 'db/pages/errors.p1.json', 'db/quadro/com%3Adois.json']);
     assert.equal(JSON.parse(f['db/quadro/com%3Adois.json']).title, 'acento é ç');
+    assert.ok(f['assets/' + 'ab'.repeat(16) + '.png'].equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0, 255, 1, 2])));
   });
 
   await passo('aparelho vazio recebe tudo, igual byte a byte', async () => {
@@ -49,7 +51,6 @@ try {
   });
 
   await passo('sem mudança: uma consulta só e nada trafega', async () => {
-    await sincronizarPasta(A); // a primeira rodada depois de criar o repositório ainda confere a árvore inteira
     const antes = gh.pedidos();
     const r = await sincronizarPasta(A);
     assert.deepEqual([r.enviados, r.recebidos.length], [0, 0]);
@@ -120,7 +121,7 @@ try {
   await passo('outro aparelho grava entre a leitura e o envio: recomeça e junta', async () => {
     por(A, 'db/fcards/srs.json', { ...ler(A, 'db/fcards/srs.json'), c2: { d: 'A' } });
     por(B, 'db/fcards/srs.json', { ...ler(B, 'db/fcards/srs.json'), c3: { d: 'B' } });
-    const direto = github.remotoDireto();
+    const direto = remotoHttp();
     let furou = false;
     const remoto = { ...direto, async gravar(g) { if (!furou) { furou = true; await sincronizarPasta(A); } return direto.gravar(g); } };
     const { pastaLocal } = await import('../sinc/pasta.mjs');
@@ -144,7 +145,7 @@ try {
   await passo('primeira sincronização interrompida no meio continua sem pedir escolha', async () => {
     const D = path.join(tmp, 'd', 'dados');
     const { pastaLocal } = await import('../sinc/pasta.mjs');
-    const direto = github.remotoDireto();
+    const direto = remotoHttp();
     const cai = { ...direto, ler: async () => { throw { code: 'offline', message: 'caiu' }; } };
     await assert.rejects(motor.sincronizar({ local: pastaLocal(D), remoto: cai }), e => e.code === 'offline');
     por(D, 'db/pages/errors.demo.json', pagina({ d: reg(1, {}) })); // o app criou algo enquanto isso
@@ -152,25 +153,29 @@ try {
     assert.ok(r.recebidos.length >= 4 && tem(D, 'db/mapas/m1.json') && !tem(D, 'db/pages/errors.demo.json'));
   });
 
-  await passo('repositório público é recusado antes de qualquer envio', async () => {
-    const pub = githubSimulado({ privado: false });
-    const antes = process.env.AUDIS_GIT_API;
-    process.env.AUDIS_GIT_API = await pub.iniciar(); process.env.AUDIS_GIT_REPO = 'aluno/publico';
-    const E = path.join(tmp, 'e', 'dados');
-    por(E, 'db/mapas/x.json', { a: 1 });
-    await assert.rejects(sincronizarPasta(E), e => /privado/.test(e.message));
-    assert.deepEqual(pub.arquivos(), {});
-    await pub.parar();
-    process.env.AUDIS_GIT_API = antes; process.env.AUDIS_GIT_REPO = 'aluno/audis-dados';
+  await passo('senha errada é recusada e nada é gravado', async () => {
+    const antes = gh.gravacoes();
+    const r = await fetch(vercel.url + '/api/sinc', { method: 'POST', headers: { 'content-type': 'application/json', 'x-audis-senha': 'errada' }, body: JSON.stringify({ acao: 'gravar', esperado: {}, mudancas: [{ caminho: 'db/mapas/x.json', texto: '{}' }] }) });
+    assert.equal(r.status, 401);
+    assert.equal((await fetch(vercel.url + '/api/sinc', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{"acao":"estado"}' })).status, 401);
+    assert.equal(gh.gravacoes(), antes);
+  });
+
+  await passo('versões antigas ficam com prazo, as atuais não; a trava é solta', async () => {
+    assert.ok(gh.comPrazo() > 0);
+    const atual = await banco.estado();
+    const r = await banco.ler(Object.values(atual.arvore));
+    assert.equal(Object.keys(r.blobs).length + r.faltam.length, new Set(Object.values(atual.arvore)).size);
+    assert.ok(!gh.travado());
   });
 
   await passo('caminhos fora de db/ e assets/ são recusados', async () => {
     for (const p of ['../x.json', 'db/../../x.json', 'README.md', 'db/meta/lock.json', 'assets/x.png', '.github/workflows/a.yml'])
-      await assert.rejects(github.gravar({ esperado: {}, mudancas: [{ caminho: p, texto: '{}' }] }), e => e.code === 'invalid_request', p);
+      await assert.rejects(banco.gravar({ esperado: {}, mudancas: [{ caminho: p, texto: '{}' }] }), e => e.code === 'invalid_request', p);
   });
 
-  console.log(`\n${n} verificações passaram. Commits no repositório simulado: ${gh.commits().length}`);
+  console.log(`\n${n} verificações passaram. Gravações na nuvem simulada: ${gh.gravacoes()}`);
 } finally {
-  await gh.parar();
+  await vercel.parar(); await gh.parar();
   fs.rmSync(tmp, { recursive: true, force: true });
 }

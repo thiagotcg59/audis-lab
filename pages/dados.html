@@ -48,12 +48,12 @@ input[type=password]{display:block;width:100%;font:inherit;padding:11px 12px;bor
   <div class="caixa" id="caixa-sinc" hidden>
     <h2>Sincronizar com o computador e outros aparelhos</h2>
     <p id="sinc-estado">Verificando…</p>
-    <p class="sub">O que você estuda aqui sobe sozinho para o seu repositório privado no GitHub, e o que foi feito no computador ou em outro aparelho chega aqui. Sem internet, as mudanças ficam guardadas e sobem depois.</p>
+    <p class="sub">O que você estuda aqui sobe sozinho para a sua nuvem no Vercel, e o que foi feito no computador ou em outro aparelho chega aqui. Sem internet, as mudanças ficam guardadas e sobem depois.</p>
     <div id="sinc-escolha" hidden>
       <p><b>Este aparelho e a nuvem têm dados diferentes.</b> Escolha qual cópia vale para começar:</p>
       <button class="principal" id="sinc-enviar">Usar os dados deste aparelho</button>
       <button id="sinc-receber">Usar os dados da nuvem</button>
-      <p class="sub" style="margin-top:10px">A outra cópia é substituída. Se quiser guardar a deste aparelho antes, use "Baixar cópia dos dados" mais abaixo. O que sai da nuvem continua no histórico do GitHub.</p>
+      <p class="sub" style="margin-top:10px">A outra cópia é substituída. Se quiser guardar a deste aparelho antes, use "Baixar cópia dos dados" mais abaixo.</p>
     </div>
     <button id="sinc-agora">Sincronizar agora</button>
   </div>
@@ -163,7 +163,7 @@ input[type=password]{display:block;width:100%;font:inherit;padding:11px 12px;bor
     $("ia-remover").hidden = !senha;
     $("ia-salvar").disabled = !configurada;
     const quais = [temClaude ? "Claude" : "", temVoz ? "voz da ElevenLabs" : "", temSinc ? "sincronização" : ""].filter(Boolean).join(", ");
-    $("ia-estado").textContent = !configurada ? "Ainda não configurada no Vercel (falta AUDIS_SENHA e a chave: ANTHROPIC_API_KEY para o Claude; ELEVENLABS_API_KEY e ELEVENLABS_VOICE_ID para a voz; AUDIS_GIT_TOKEN e AUDIS_GIT_REPO para a sincronização)."
+    $("ia-estado").textContent = !configurada ? "Ainda não configurada no Vercel (falta AUDIS_SENHA e a chave: ANTHROPIC_API_KEY para o Claude; ELEVENLABS_API_KEY e ELEVENLABS_VOICE_ID para a voz; um banco Redis ligado ao projeto para a sincronização)."
       : senha ? "Ligado neste aparelho: " + quais + "." : "Disponível (" + quais + "). Falta a senha neste aparelho.";
   }
   $("ia-salvar").onclick = async () => {
@@ -171,7 +171,7 @@ input[type=password]{display:block;width:100%;font:inherit;padding:11px 12px;bor
     if (!senha) return msg("Digite a senha.", true);
     $("ia-salvar").disabled = true; msg("Testando a senha…");
     try {
-      if (!temClaude && !temVoz) { // só a sincronização está configurada: confere a senha e o acesso ao repositório
+      if (!temClaude && !temVoz) { // só a sincronização está configurada: confere a senha e o acesso ao banco
         const r = await fetch("api/sinc", { method: "POST", headers: { "content-type": "application/json", "x-audis-senha": senha }, body: JSON.stringify({ acao: "testar" }) });
         const out = await r.json().catch(() => ({}));
         if (!r.ok) throw new Error(out.message || "A sincronização não respondeu (" + r.status + ").");
@@ -238,7 +238,7 @@ input[type=password]{display:block;width:100%;font:inherit;padding:11px 12px;bor
     await atualizarSinc(); atualizar();
   }
   $("sinc-agora").onclick = () => sincronizar();
-  $("sinc-enviar").onclick = () => { if (confirm("Usar os dados deste aparelho? A cópia que está na nuvem é substituída (continua no histórico do GitHub).")) sincronizar("enviar"); };
+  $("sinc-enviar").onclick = () => { if (confirm("Usar os dados deste aparelho? A cópia que está na nuvem é substituída.")) sincronizar("enviar"); };
   $("sinc-receber").onclick = () => { if (confirm("Usar os dados da nuvem? O que está neste aparelho e não foi baixado será substituído.")) sincronizar("receber"); };
   // Aparelho novo, sem dados: se já há a senha, a primeira sincronização traz tudo da nuvem.
   async function primeiraVez(s) { if (s && !s.ligada && !s.escolher && !(await AudisArmazem.temDados().catch(() => true))) await sincronizar(); }
