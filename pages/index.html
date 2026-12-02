@@ -53,6 +53,9 @@
         }
       } catch {}
     })();
+    // Sincronização (só onde o endereço tem api/sinc e este aparelho tem a senha): traz o que mudou nos outros aparelhos antes de abrir.
+    await new Promise(ok => { const s = document.createElement("script"); s.src = "sinc-pagina.js"; s.onload = ok; s.onerror = ok; document.body.appendChild(s); });
+    if (window.AudisSincPagina) { try { await window.AudisSincPagina.inicio(8000, () => aviso("Buscando o que mudou nos outros aparelhos…")); } catch {} }
     for (const src of ["claude-shim.js", "app.js"])
       await new Promise((ok, no) => { const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = () => no(new Error("falha ao carregar " + src)); document.body.appendChild(s); });
   } catch (e) {

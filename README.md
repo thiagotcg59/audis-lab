@@ -38,6 +38,8 @@ Abra http://127.0.0.1:5173. O app sobe com os seus dados (pasta `dados/`). Depoi
 | `npm run build:min` | Gera `dist/` minificado, do tamanho do que está publicado (precisa de `npm install`) |
 | `npm run preview` | Minifica e serve `dist/`, para conferir exatamente o que seria publicado |
 | `npm run check` | Monta e confere a sintaxe do `app.js` |
+| `npm run dados:sincronizar` | Uma rodada de sincronização da pasta `dados/` com o repositório privado dos dados |
+| `npm run test:sinc` e `npm run test:sinc-telas` | Testes da sincronização, com um GitHub simulado (o segundo abre dois "celulares" e o computador no navegador) |
 | `npm run test:smoke` | Abre as 14 telas principais num navegador e confere que carregam sem erro. Usa uma cópia dos dados. Precisa de `npm install` e `npx playwright install chromium` |
 
 ## Estrutura
@@ -63,6 +65,7 @@ dev/
   server.mjs              servidor local (sem dependências)
   claude-shim.js          simula o window.claude do claude.ai
   index.html              página do modo local
+sinc/                     sincronização dos dados com um repositório privado do GitHub
 scripts/build.mjs         junta src/ em dist/
 testes/smoke.mjs          teste rápido das telas
 dados/                    SEUS DADOS (fora do git): banco e imagens
@@ -118,9 +121,42 @@ A ponte foi testada contra uma API simulada (formato dos pedidos, rodadas com fe
 
 Pontos de atenção:
 
-- **O modo local e o claude.ai não se sincronizam.** O que você estudar em um não aparece no outro.
+- **O modo local e o claude.ai não se sincronizam.** O que você estudar em um não aparece no outro. Já o computador e o celular (endereço do Vercel) podem se sincronizar: veja "Sincronizar celular, computador e git".
 - `dados/` e `.env` estão no `.gitignore`. São dados pessoais de estudo; não suba para repositório público.
 - No modo local, as preferências de tela (filtros, sessão de flashcards do dia) ficam no `localStorage` do navegador em `127.0.0.1:5173`, separadas das do claude.ai.
+
+## Sincronizar celular, computador e git
+
+O que você preenche no celular (questões, erros, mapas, teoria, flashcards, ciclo, imagens do Quadro) sobe sozinho para um **repositório privado seu no GitHub**, e o computador recebe. O caminho de volta é igual. Cada envio vira um commit, então o git guarda o histórico de tudo.
+
+Este repositório (`audis-lab`) é público, por isso os dados **não** ficam nele: ficam num repositório à parte, privado. O app confere isso e se recusa a enviar para um repositório público.
+
+### Ligar (uma vez)
+
+1. **Crie o repositório dos dados.** No GitHub: New repository, nome `audis-dados`, **Private**, sem README.
+2. **Crie o token.** GitHub › Settings › Developer settings › Fine-grained tokens › Generate new token. Em "Repository access", escolha "Only select repositories" e marque só `audis-dados`. Em "Permissions › Repository permissions", ponha **Contents: Read and write**. Copie o token.
+3. **No Vercel** (Settings › Environment Variables), crie `AUDIS_GIT_TOKEN` (o token) e `AUDIS_GIT_REPO` (`seu-usuario/audis-dados`), além de `AUDIS_SENHA` se ainda não existir. Faça um novo deploy.
+4. **No celular**, abra o app. Se a senha já está no aparelho, o primeiro envio começa sozinho (o rodapé mostra "Sincronizando…" e depois "Sincronizado às …"). Se não, abra "Dados neste aparelho", digite a senha e toque em "Salvar e testar". **Comece pelo celular que tem os dados mais completos**: o primeiro aparelho a sincronizar é o que enche o repositório.
+5. **No computador**, ponha as mesmas duas variáveis no `.env` (`AUDIS_GIT_TOKEN` e `AUDIS_GIT_REPO`) e rode:
+
+   ```bash
+   npm run dados:sincronizar -- --receber
+   ```
+
+   Isso troca a pasta `dados/` pela cópia da nuvem. Antes, a pasta atual inteira é copiada para `dados-antes-de-receber-<data>/`, então nada se perde. Se quiser o contrário (vale a cópia do computador), use `--enviar`.
+
+### Depois de ligado
+
+- **Celular:** cada gravação sobe em poucos segundos. Ao abrir o app, ele busca primeiro o que mudou nos outros aparelhos. Sem internet, as mudanças ficam guardadas no aparelho e sobem quando a internet volta; o rodapé mostra quantas faltam.
+- **Computador:** com `npm run dev` aberto no navegador, acontece o mesmo. Sem abrir o app, `npm run dados:sincronizar` faz uma rodada.
+- **Git:** o histórico fica no repositório `audis-dados` (um commit por envio, com "celular" ou "computador" na mensagem). Os arquivos têm o mesmo formato da pasta `dados/`: `db/<coleção>/<id>.json` e `assets/<id>.<ext>`.
+- **Os dois mudaram a mesma coisa:** o app junta. No acervo (questões, erros, material), vale registro por registro, e no mesmo registro vale o mais recente. Nos outros documentos (um mapa, uma teoria), junta campo por campo; se os dois mudaram o mesmo campo, vale o do aparelho que está sincronizando, e a outra versão continua no histórico do git.
+- **Aparelho novo:** abra o endereço, digite a senha em "Dados neste aparelho" e ele recebe tudo.
+- **Carregar um pacote** em "Dados neste aparelho" troca o banco do aparelho; a sincronização então pergunta qual cópia vale (a do aparelho ou a da nuvem).
+
+O que **não** sincroniza: o artefato do claude.ai (lá a página não acessa a internet), o endereço do GitHub Pages (não tem servidor para guardar o token) e as preferências de tela de cada navegador (filtros, sessão de flashcards do dia, áudio da ElevenLabs já ouvido).
+
+Limites: uma imagem acima de uns 2 MB não passa pelo Vercel e fica só no aparelho (a tela avisa). A ponte foi testada contra um GitHub simulado (`npm run test:sinc` e `npm run test:sinc-telas`); o primeiro uso com o seu token é o teste real.
 
 ## Abrir pelo GitHub Pages (celular)
 
@@ -129,7 +165,7 @@ A cada envio para a `main`, o GitHub publica o app em https://thiagotcg59.github
 Lá não existe servidor. Os arquivos de `pages/` fazem o papel dele dentro do navegador: `sw.js` responde aos mesmos pedidos que `dev/server.mjs` e guarda tudo no IndexedDB do aparelho (`armazem.js`). O app e o simulador `dev/claude-shim.js` são os mesmos.
 
 - **Os dados não vão para o GitHub.** Leve-os num pacote: `npm run dados:empacotar` gera `pacotes/audis-dados-AAAA-MM-DD.json.gz`; no celular, abra `…/audis-lab/dados.html` e carregue o arquivo.
-- **Cada aparelho tem a sua cópia.** Nada se sincroniza com o computador nem com o claude.ai.
+- **Cada aparelho tem a sua cópia.** No GitHub Pages nada se sincroniza. No endereço do Vercel, dá para ligar a sincronização (seção acima).
 - **Faça cópias.** Se o navegador limpar os dados do site, o estudo feito ali se perde. Em `dados.html`, "Baixar cópia dos dados" gera um pacote igual.
 - **Trazer de volta ao computador:** `node scripts/empacotar-dados.mjs --abrir <pacote> dados-do-celular` cria uma pasta nova (nunca escreve por cima); confira com `AUDIS_DADOS=dados-do-celular npm run dev`.
 - **Sem IA:** não há onde guardar uma chave com segurança numa página pública, então os recursos com IA ficam escondidos.

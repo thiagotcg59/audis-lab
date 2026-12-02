@@ -9,16 +9,14 @@ import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { montarJs } from '../scripts/build.mjs';
 import { pedirVoz, vozConfigurada, chaveVoz } from '../ia/voz.mjs';
+import { carregarEnv } from '../sinc/env.mjs';
+import { sincConfigurada } from '../sinc/github.mjs';
+import { pastaLocal, sincronizarPasta } from '../sinc/pasta.mjs';
 
 const raiz = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DIST = process.argv.includes('--dist'); // serve dist/ (o que vai ser publicado) em vez de montar src/ na hora
 
-// .env simples (CHAVE=valor), sem dependências
-const envFile = path.join(raiz, '.env');
-if (fs.existsSync(envFile)) for (const linha of fs.readFileSync(envFile, 'utf8').split(/\r?\n/)) {
-  const m = /^\s*([A-Z0-9_]+)\s*=\s*(.*?)\s*$/.exec(linha);
-  if (m && !linha.trim().startsWith('#') && process.env[m[1]] === undefined) process.env[m[1]] = m[2].replace(/^(['"])(.*)\1$/, '$2');
-}
+carregarEnv(raiz); // .env simples (CHAVE=valor), sem dependências
 
 const PORT = Number(process.env.PORT || 5173);
 const DADOS = path.resolve(raiz, process.env.AUDIS_DADOS || 'dados');
@@ -102,19 +100,48 @@ async function pedirIA({ turns, tools, modelTier }) {
   throw { status: 503, code: 'unavailable', message: 'Nenhuma IA configurada no .env' };
 }
 
+// Sincronização com o repositório privado dos dados (veja sinc/). A página pergunta o estado e pede as rodadas
+// (dev/sinc-pagina.js); as mesmas rotas existem no celular, respondidas por pages/sw.js.
+const sinc = { ultima: null, erro: null, escolher: false, ultimaEscrita: 0, rodando: false };
+const chaveDe = p => (p.startsWith('db/') ? p.slice(3, -5).split('/').map(decodeURIComponent).join('/') : p); // caminho no repositório -> "coleção/id" do banco
+async function estadoSinc() {
+  if (!sincConfigurada()) return { disponivel: false };
+  const local = pastaLocal(DADOS);
+  const ligada = !!(await local.estado());
+  return { disponivel: true, ligada, onde: 'computador', pendentes: ligada ? (await local.sujos()).length : 0, ultima: sinc.ultima, erro: sinc.erro, escolher: sinc.escolher, rodando: sinc.rodando, ultimaEscrita: sinc.ultimaEscrita };
+}
+async function rodarSinc() {
+  if (!sincConfigurada()) return { disponivel: false };
+  sinc.rodando = true;
+  try {
+    const r = await sincronizarPasta(DADOS);
+    Object.assign(sinc, { ultima: new Date().toISOString(), erro: null, escolher: false });
+    if (r.enviados || r.recebidos.length) console.log(`Sincronização: ${r.enviados} enviado(s), ${r.recebidos.length} recebido(s)${r.juntados ? `, ${r.juntados} juntado(s)` : ''}`);
+    return { ok: true, enviados: r.enviados, recebidos: r.recebidos.map(chaveDe), juntados: r.juntados, grandes: r.grandes };
+  } catch (e) {
+    sinc.escolher = !!e && e.code === 'escolher';
+    sinc.erro = sinc.escolher ? null : String((e && e.message) || e);
+    return { ok: false, escolher: sinc.escolher, erro: sinc.erro };
+  } finally { sinc.rodando = false; }
+}
+
 const servidor = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://localhost');
   const p = url.pathname;
   try {
     if (req.method === 'GET' && (p === '/' || p === '/index.html')) return arquivo(res, path.join(raiz, 'dev/index.html'), 'text/html; charset=utf-8');
+    if (req.method === 'GET' && p === '/dev/sinc-pagina.js') return arquivo(res, path.join(raiz, 'dev/sinc-pagina.js'), 'text/javascript; charset=utf-8');
+    if (req.method === 'GET' && p === '/__sinc') return json(res, 200, await estadoSinc());
+    if (req.method === 'POST' && p === '/__sinc/agora') return json(res, 200, await rodarSinc());
     if (req.method === 'GET' && p === '/dev/claude-shim.js') return arquivo(res, path.join(raiz, 'dev/claude-shim.js'), 'text/javascript; charset=utf-8');
     if (req.method === 'GET' && p === '/app.js') { if (DIST) return arquivo(res, path.join(raiz, 'dist/app.js'), 'text/javascript; charset=utf-8'); res.writeHead(200, { 'content-type': 'text/javascript; charset=utf-8', 'cache-control': 'no-store' }); return res.end(montarJs()); }
     if (req.method === 'GET' && p === '/app.css') return arquivo(res, path.join(raiz, DIST ? 'dist/app.css' : 'src/app.css'), 'text/css; charset=utf-8');
-    if (req.method === 'GET' && p === '/__config') return json(res, 200, { sample: temIA, images: temIA, ia: temIA ? IA : null, modelos: temIA ? MODELOS[IA] : null, voz: vozConfigurada(), vozChave: vozConfigurada() ? chaveVoz() : null });
+    if (req.method === 'GET' && p === '/__config') return json(res, 200, { sample: temIA, images: temIA, ia: temIA ? IA : null, modelos: temIA ? MODELOS[IA] : null, voz: vozConfigurada(), vozChave: vozConfigurada() ? chaveVoz() : null, sinc: sincConfigurada() });
     if (req.method === 'GET' && p === '/__db') return json(res, 200, lerColecao(url.searchParams.get('c')));
     if (req.method === 'POST' && (p === '/__db/set' || p === '/__db/delete')) {
       const { path: doc, data } = JSON.parse((await corpo(req)).toString('utf8') || '{}');
       const f = caminhoSeguro(doc);
+      sinc.ultimaEscrita = Date.now();
       if (p === '/__db/set') { fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f + '.tmp', JSON.stringify(data, null, 2)); fs.renameSync(f + '.tmp', f); }
       else if (fs.existsSync(f)) fs.unlinkSync(f);
       return json(res, 200, { ok: true });
@@ -151,5 +178,6 @@ servidor.listen(PORT, '127.0.0.1', () => {
   console.log(`Audis Lab local: http://127.0.0.1:${PORT}${DIST ? '  (servindo dist/)' : ''}`);
   console.log(`Dados: ${DADOS}`);
   console.log(vozConfigurada() ? 'Voz: ElevenLabs' : 'Voz: a do aparelho (sem ELEVENLABS_API_KEY e ELEVENLABS_VOICE_ID no .env).');
+  console.log(sincConfigurada() ? `Sincronização: ligada (${process.env.AUDIS_GIT_REPO})` : 'Sincronização: desligada (sem AUDIS_GIT_TOKEN e AUDIS_GIT_REPO no .env).');
   console.log(temIA ? `IA: ${IA} (${MODELOS[IA].default})` : 'IA: desligada (sem chave no .env). Recursos com o Claude ficam escondidos.');
 });
