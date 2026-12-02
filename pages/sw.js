@@ -7,8 +7,9 @@
  * apenas a senha de acesso (digitada em dados.html), que vai no cabeçalho x-audis-senha.
  * No GitHub Pages não há api/, então os recursos com IA ficam escondidos.
  */
-importScripts("armazem.js");
+importScripts("armazem.js", "sinc-motor.js", "sinc-aparelho.js");
 const A = self.AudisArmazem;
+const S = self.AudisSinc; // sincronização com o repositório dos dados: cada gravação é marcada para subir
 
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", e => e.waitUntil(self.clients.claim()));
@@ -33,6 +34,8 @@ const novoId = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), b =>
 async function atender(req, url) {
   const p = url.pathname, m = req.method;
   if (m === "GET" && p === "/__config") { const { ia, voz, vozChave } = await iaDisponivel(); return json(200, { sample: ia, images: ia, ia: ia ? "anthropic" : null, modelos: null, voz, vozChave: vozChave || null }); }
+  if (m === "GET" && p === "/__sinc") return json(200, await S.estado());
+  if (m === "POST" && p === "/__sinc/agora") { const c = await req.json().catch(() => ({})); return json(200, await S.agora(c && (c.modo === "enviar" || c.modo === "receber") ? c.modo : undefined)); }
   if (m === "GET" && p === "/__db") {
     const c = url.searchParams.get("c");
     if (!caminhoOk(c, false)) return json(500, { code: "upstream_error", message: "coleção inválida: " + c });
@@ -42,6 +45,7 @@ async function atender(req, url) {
     const { path, data } = await req.json();
     if (!caminhoOk(path, true)) return json(500, { code: "upstream_error", message: "caminho inválido: " + path });
     if (p === "/__db/set") await A.gravar(path, data); else await A.apagar(path);
+    if (S.sincroniza(path)) await S.sujar(S.caminhoDoc(path));
     return json(200, { ok: true });
   }
   if (p === "/__assets" && m === "POST") {
@@ -51,6 +55,7 @@ async function atender(req, url) {
     if (!dados.byteLength) return json(400, { code: "invalid_request", message: "arquivo vazio" });
     const id = novoId();
     await A.gravarAsset(id, tipo, dados);
+    await S.sujar(S.caminhoAsset(id, tipo));
     return json(200, { id, url: "/_blob/" + id, sizeBytes: dados.byteLength, contentType: tipo });
   }
   if (p === "/__assets" && m === "GET") {
@@ -58,8 +63,8 @@ async function atender(req, url) {
     return json(200, { assets: lista, usage: { files: lista.length, bytes: lista.reduce((n, x) => n + x.sizeBytes, 0), maxFiles: 5000, maxBytes: 1073741824 } });
   }
   if (p.startsWith("/__assets/") && m === "DELETE") {
-    const id = decodeURIComponent(p.slice(10)), tinha = !!(await A.lerAsset(id));
-    if (tinha) await A.apagarAsset(id);
+    const id = decodeURIComponent(p.slice(10)), antes = await A.lerAsset(id), tinha = !!antes;
+    if (tinha) { await A.apagarAsset(id); await S.sujar(S.caminhoAsset(id, antes.tipo)); }
     return json(200, { deleted: tinha });
   }
   if (p.startsWith("/_blob/") && m === "GET") {

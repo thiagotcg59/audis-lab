@@ -32,6 +32,7 @@ Leia `README.md` e `docs/ARQUITETURA.md` antes de mudar qualquer coisa. O resumo
 
 - `dados/` é o acervo real de estudo do dono do projeto. Não apague, não reescreva em massa e não envie para serviços externos. Para testar gravações, use uma cópia (`AUDIS_DADOS=outra-pasta npm run dev`), como faz `testes/smoke.mjs`.
 - `dados/` e `.env` ficam fora do git.
+- A sincronização (`sinc/`, veja `docs/ARQUITETURA.md`) envia o banco só para o repositório **privado** configurado em `AUDIS_GIT_REPO`. Não aponte para este repositório, que é público, e não tire a conferência de repositório privado de `sinc/github.mjs`. Testes da sincronização usam o GitHub simulado de `testes/github-simulado.mjs`, nunca o real.
 
 ## Estilo de interface
 

@@ -51,6 +51,8 @@
       });
       return out;
     },
+    lerDoc: caminho => tx("docs", "readonly", s => s.get(caminho)),
+    chavesDocs: () => tx("docs", "readonly", s => s.getAllKeys()),
     gravar: (caminho, dados) => tx("docs", "readwrite", s => { s.put(dados, caminho); }),
     apagar: caminho => tx("docs", "readwrite", s => { s.delete(caminho); }),
     contar: async () => ({ docs: await tx("docs", "readonly", s => s.count()), assets: await tx("assets", "readonly", s => s.count()) }),
@@ -125,6 +127,49 @@
   }
   Armazem.lerAjuste = chave => ajuste("readonly", s => s.get(chave));
   Armazem.gravarAjuste = (chave, valor) => ajuste("readwrite", s => { valor === null || valor === "" ? s.delete(chave) : s.put(valor, chave); });
+
+  // Sincronização (pages/sinc-aparelho.js). Banco à parte, que também não entra no pacote de dados:
+  //   sujo  caminho no repositório -> marca (documento ou imagem mudado neste aparelho e ainda não enviado)
+  //   kv    "estado" (o que este aparelho tinha na última sincronização) e "info" (quando foi, erro)
+  let sincAberto = null;
+  function abrirSinc() {
+    if (!sincAberto) sincAberto = new Promise((ok, no) => {
+      const r = indexedDB.open("audis-sinc", 1);
+      r.onupgradeneeded = () => { r.result.createObjectStore("sujo"); r.result.createObjectStore("kv"); };
+      r.onsuccess = () => ok(r.result);
+      r.onerror = () => { sincAberto = null; no(r.error || new Error("IndexedDB indisponível")); };
+    });
+    return sincAberto;
+  }
+  async function sinc(loja, modo, fn) {
+    const db = await abrirSinc();
+    return new Promise((ok, no) => {
+      const t = db.transaction(loja, modo); let saida;
+      const r = fn(t.objectStore(loja));
+      if (r && "onsuccess" in r) r.onsuccess = () => { saida = r.result; };
+      t.oncomplete = () => ok(saida);
+      t.onerror = t.onabort = () => no(t.error);
+    });
+  }
+  Armazem.sinc = {
+    sujar: caminho => sinc("sujo", "readwrite", s => { s.put(Date.now().toString(36) + Math.random().toString(36).slice(2, 8), caminho); }),
+    async sujos() {
+      const db = await abrirSinc(), out = [];
+      await new Promise((ok, no) => {
+        const cur = db.transaction("sujo").objectStore("sujo").openCursor();
+        cur.onsuccess = () => { const k = cur.result; if (!k) return ok(); out.push({ caminho: k.key, marca: k.value }); k.continue(); };
+        cur.onerror = () => no(cur.error);
+      });
+      return out;
+    },
+    contarSujos: () => sinc("sujo", "readonly", s => s.count()),
+    // Só tira a marca se o documento não mudou de novo enquanto era enviado.
+    limpar: (caminho, marca) => sinc("sujo", "readwrite", s => { const r = s.get(caminho); r.onsuccess = () => { if (r.result === marca) s.delete(caminho); }; }),
+    ler: chave => sinc("kv", "readonly", s => s.get(chave)),
+    gravar: (chave, valor) => sinc("kv", "readwrite", s => { valor === null || valor === undefined ? s.delete(chave) : s.put(valor, chave); }),
+    // Esquece a última sincronização (depois de carregar um pacote, por exemplo): a próxima rodada compara tudo de novo.
+    async zerar() { await sinc("sujo", "readwrite", s => { s.clear(); }); await sinc("kv", "readwrite", s => { s.clear(); }); },
+  };
 
   function paraBase64(buf) {
     const b = new Uint8Array(buf); let s = "";

@@ -99,6 +99,30 @@
   }
   const db = Object.freeze({ collection: c => query(c), doc: p => docRef(p) });
 
+  // Sincronização (dev/sinc-pagina.js): quando chegam dados de outro aparelho, relê do servidor as coleções
+  // que já estavam na memória e avisa quem acompanha (onSnapshot). Devolve as coleções que alguém já leu
+  // sem acompanhar: para essas, só recarregando a página.
+  window.__audisShim = {
+    async recarregar(colecoes) {
+      const semOuvinte = [];
+      for (const c of colecoes) {
+        if (!loaded[c]) continue;
+        await loaded[c].catch(() => {});
+        const r = await fetch("/__db?c=" + encodeURIComponent(c));
+        if (!r.ok) { semOuvinte.push(c); continue; }
+        const novo = await r.json(), mudou = [];
+        for (const p of Object.keys(docs)) if (collOf(p) === c && !(p.slice(c.length + 1) in novo)) { delete docs[p]; mudou.push(p); }
+        for (const [id, d] of Object.entries(novo)) { const p = c + "/" + id; if (JSON.stringify(docs[p]) !== JSON.stringify(d)) { docs[p] = d; mudou.push(p); } }
+        if (!mudou.length) continue;
+        const acompanha = (listeners.get(c) || new Set()).size > 0 || mudou.every(p => (docListeners.get(p) || new Set()).size > 0);
+        if (!acompanha) semOuvinte.push(c);
+        for (const l of listeners.get(c) || []) setTimeout(() => l.next(snapOf(c, l.q)), 0);
+        for (const p of mudou) for (const fn of docListeners.get(p) || []) setTimeout(() => fn(docSnap(p, docs[p])), 0);
+      }
+      return semOuvinte;
+    },
+  };
+
   const blobToDataUrl = b => new Promise((ok, no) => { const f = new FileReader(); f.onload = () => ok(String(f.result)); f.onerror = no; f.readAsDataURL(b); });
   function parseJson(text) {
     let t = String(text || "").trim().replace(/^```(?:json)?\s*/i, "").replace(/```\s*$/, "");

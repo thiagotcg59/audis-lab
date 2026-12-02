@@ -37,12 +37,25 @@ input[type=password]{display:block;width:100%;font:inherit;padding:11px 12px;bor
 <body>
 <main>
   <h1>Dados neste aparelho</h1>
-  <p class="sub">Nesta versão do Audis, tudo o que você estuda fica guardado só no navegador deste aparelho. Não há sincronização com o computador nem com o claude.ai.</p>
+  <p class="sub" id="intro">Nesta versão do Audis, tudo o que você estuda fica guardado no navegador deste aparelho.</p>
 
   <div class="caixa">
     <h2>O que há aqui</h2>
     <p id="estado">Verificando…</p>
     <a class="botao principal" id="abrir" href="./" hidden>Abrir o Audis</a>
+  </div>
+
+  <div class="caixa" id="caixa-sinc" hidden>
+    <h2>Sincronizar com o computador e outros aparelhos</h2>
+    <p id="sinc-estado">Verificando…</p>
+    <p class="sub">O que você estuda aqui sobe sozinho para o seu repositório privado no GitHub, e o que foi feito no computador ou em outro aparelho chega aqui. Sem internet, as mudanças ficam guardadas e sobem depois.</p>
+    <div id="sinc-escolha" hidden>
+      <p><b>Este aparelho e a nuvem têm dados diferentes.</b> Escolha qual cópia vale para começar:</p>
+      <button class="principal" id="sinc-enviar">Usar os dados deste aparelho</button>
+      <button id="sinc-receber">Usar os dados da nuvem</button>
+      <p class="sub" style="margin-top:10px">A outra cópia é substituída. Se quiser guardar a deste aparelho antes, use "Baixar cópia dos dados" mais abaixo. O que sai da nuvem continua no histórico do GitHub.</p>
+    </div>
+    <button id="sinc-agora">Sincronizar agora</button>
   </div>
 
   <div class="caixa">
@@ -59,10 +72,10 @@ input[type=password]{display:block;width:100%;font:inherit;padding:11px 12px;bor
   </div>
 
   <div class="caixa" id="caixa-ia" hidden>
-    <h2>Recursos com IA (Claude) e voz (ElevenLabs)</h2>
+    <h2>Senha deste endereço: IA (Claude), voz (ElevenLabs) e sincronização</h2>
     <p id="ia-estado">Verificando…</p>
-    <p class="sub">Análise de questões, correção de flashcards, Raio-X, leitura de imagens e ajuste do plano usam a API do Claude, paga por uso. A leitura da Teoria com a voz da ElevenLabs também é paga por uso e usa a mesma senha. Digite a senha que você definiu no Vercel para liberar neste aparelho.</p>
-    <input type="password" id="ia-senha" placeholder="Senha da IA" autocomplete="off">
+    <p class="sub">Análise de questões, correção de flashcards, Raio-X, leitura de imagens e ajuste do plano usam a API do Claude, paga por uso. A leitura da Teoria com a voz da ElevenLabs também é paga por uso. A sincronização com o computador não tem custo. Tudo usa a mesma senha: digite a que você definiu no Vercel para liberar neste aparelho.</p>
+    <input type="password" id="ia-senha" placeholder="Senha" autocomplete="off">
     <button class="principal" id="ia-salvar">Salvar e testar</button>
     <button id="ia-remover" hidden>Remover a senha deste aparelho</button>
   </div>
@@ -76,12 +89,15 @@ input[type=password]{display:block;width:100%;font:inherit;padding:11px 12px;bor
   <p id="msg" role="status"></p>
 </main>
 <script src="armazem.js"></script>
+<script src="sinc-motor.js"></script>
+<script src="sinc-aparelho.js"></script>
 <script>
 (async () => {
   const $ = id => document.getElementById(id);
   const msg = (t, erro) => { $("msg").textContent = t; $("msg").className = erro ? "erro" : ""; };
   // Cópias locais que o app mantém no localStorage para abrir rápido; precisam sair quando o banco é trocado.
-  const CACHES = ["magis:fc-srs", "magis:fc-q", "magis:rx-types", "magis:rx-pairs", "audis:qd-items", "audis:plano"];
+  const CACHES = ["magis:fc-srs", "magis:fc-q", "magis:rx-types", "magis:rx-pairs", "audis:qd-items", "audis:plano", "audis:mp-items", "audis:te-items", "audis:ci"];
+  const limparCaches = () => { for (const k of CACHES) localStorage.removeItem(k); for (const k of Object.keys(localStorage)) if (k.startsWith("audis:qd-q:")) localStorage.removeItem(k); };
 
   async function atualizar() {
     try {
@@ -112,12 +128,12 @@ input[type=password]{display:block;width:100%;font:inherit;padding:11px 12px;bor
       const pacote = await lerPacote(arq);
       msg("Gravando no aparelho…");
       const r = await AudisArmazem.importar(pacote);
-      for (const k of CACHES) localStorage.removeItem(k);
-      for (const k of Object.keys(localStorage)) if (k.startsWith("audis:qd-q:")) localStorage.removeItem(k);
+      limparCaches();
+      await AudisArmazem.sinc.zerar().catch(() => {}); // o banco foi trocado por fora: a sincronização compara tudo de novo
       if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
       msg(`Pronto: ${r.docs} documentos e ${r.assets} imagem(ns) carregados${pacote.geradoEm ? " (pacote de " + new Date(pacote.geradoEm).toLocaleDateString("pt-BR") + ")" : ""}.`);
     } catch (e) { msg((e && e.message) || String(e), true); }
-    $("carregar").disabled = false; atualizar();
+    $("carregar").disabled = false; atualizar(); atualizarSinc(true);
   };
 
   $("baixar").onclick = async () => {
@@ -137,24 +153,33 @@ input[type=password]{display:block;width:100%;font:inherit;padding:11px 12px;bor
   };
 
   // IA: só aparece onde existem as funções de api/ (Vercel). No GitHub Pages a caixa fica escondida.
-  let temClaude = false, temVoz = false;
+  let temClaude = false, temVoz = false, temSinc = false;
   async function atualizarIA() {
     let existe = false, configurada = false;
-    try { const r = await fetch("api/config", { cache: "no-store" }); if (r.ok && (r.headers.get("content-type") || "").includes("json")) { existe = true; const c = await r.json(); temClaude = c.ia === true; temVoz = c.voz === true; configurada = temClaude || temVoz; } } catch {}
+    try { const r = await fetch("api/config", { cache: "no-store" }); if (r.ok && (r.headers.get("content-type") || "").includes("json")) { existe = true; const c = await r.json(); temClaude = c.ia === true; temVoz = c.voz === true; temSinc = c.sinc === true; configurada = temClaude || temVoz || temSinc; } } catch {}
     $("caixa-ia").hidden = !existe;
     if (!existe) return;
     const senha = await AudisArmazem.lerAjuste("senha-ia").catch(() => null);
     $("ia-remover").hidden = !senha;
     $("ia-salvar").disabled = !configurada;
-    const quais = [temClaude ? "Claude" : "", temVoz ? "voz da ElevenLabs" : ""].filter(Boolean).join(" e ");
-    $("ia-estado").textContent = !configurada ? "Ainda não configurada no Vercel (falta AUDIS_SENHA e a chave: ANTHROPIC_API_KEY para o Claude; ELEVENLABS_API_KEY e ELEVENLABS_VOICE_ID para a voz)."
+    const quais = [temClaude ? "Claude" : "", temVoz ? "voz da ElevenLabs" : "", temSinc ? "sincronização" : ""].filter(Boolean).join(", ");
+    $("ia-estado").textContent = !configurada ? "Ainda não configurada no Vercel (falta AUDIS_SENHA e a chave: ANTHROPIC_API_KEY para o Claude; ELEVENLABS_API_KEY e ELEVENLABS_VOICE_ID para a voz; AUDIS_GIT_TOKEN e AUDIS_GIT_REPO para a sincronização)."
       : senha ? "Ligado neste aparelho: " + quais + "." : "Disponível (" + quais + "). Falta a senha neste aparelho.";
   }
   $("ia-salvar").onclick = async () => {
     const senha = $("ia-senha").value.trim();
-    if (!senha) return msg("Digite a senha da IA.", true);
+    if (!senha) return msg("Digite a senha.", true);
     $("ia-salvar").disabled = true; msg("Testando a senha…");
     try {
+      if (!temClaude && !temVoz) { // só a sincronização está configurada: confere a senha e o acesso ao repositório
+        const r = await fetch("api/sinc", { method: "POST", headers: { "content-type": "application/json", "x-audis-senha": senha }, body: JSON.stringify({ acao: "testar" }) });
+        const out = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(out.message || "A sincronização não respondeu (" + r.status + ").");
+        await AudisArmazem.gravarAjuste("senha-ia", senha);
+        $("ia-senha").value = "";
+        msg("Senha salva neste aparelho.");
+        atualizarIA(); return primeiraVez(await atualizarSinc(true));
+      }
       if (!temClaude) { // só a voz está configurada: confere a senha sem gastar caracteres
         const r = await fetch("api/voz", { method: "POST", headers: { "content-type": "application/json", "x-audis-senha": senha }, body: JSON.stringify({ testar: true }) });
         const out = await r.json().catch(() => ({}));
@@ -162,7 +187,7 @@ input[type=password]{display:block;width:100%;font:inherit;padding:11px 12px;bor
         await AudisArmazem.gravarAjuste("senha-ia", senha);
         $("ia-senha").value = "";
         msg("Voz da ElevenLabs ligada neste aparelho.");
-        return atualizarIA();
+        atualizarIA(); return primeiraVez(await atualizarSinc(true));
       }
       const r = await fetch("api/sample", { method: "POST", headers: { "content-type": "application/json", "x-audis-senha": senha },
         body: JSON.stringify({ modelTier: "quick", turns: [{ role: "user", text: "Responda apenas com a palavra: ok" }] }) });
@@ -171,11 +196,53 @@ input[type=password]{display:block;width:100%;font:inherit;padding:11px 12px;bor
       await AudisArmazem.gravarAjuste("senha-ia", senha);
       $("ia-senha").value = "";
       msg("IA ligada neste aparelho. O Claude respondeu: " + String(out.text || "").trim().slice(0, 40));
+      atualizarIA(); return primeiraVez(await atualizarSinc(true));
     } catch (e) { msg((e && e.message) || String(e), true); }
-    atualizarIA();
+    atualizarIA(); atualizarSinc(true);
   };
-  $("ia-remover").onclick = async () => { await AudisArmazem.gravarAjuste("senha-ia", null); msg("Senha removida deste aparelho."); atualizarIA(); };
+  $("ia-remover").onclick = async () => { await AudisArmazem.gravarAjuste("senha-ia", null); msg("Senha removida deste aparelho."); atualizarIA(); atualizarSinc(true); };
   atualizarIA();
+
+  // Sincronização: aparece onde o endereço tem api/sinc configurada e este aparelho tem a senha.
+  async function atualizarSinc(denovo) {
+    if (denovo) AudisSinc.esquecerEndereco();
+    let s = null;
+    try { s = await AudisSinc.estado(); } catch {}
+    const tem = !!(s && s.disponivel);
+    $("caixa-sinc").hidden = !tem;
+    $("intro").textContent = tem ? "O que você estuda fica guardado no navegador deste aparelho e sincroniza com o computador e os outros aparelhos."
+      : "Nesta versão do Audis, tudo o que você estuda fica guardado no navegador deste aparelho.";
+    if (!tem) return null;
+    const n = s.pendentes || 0;
+    $("sinc-escolha").hidden = !s.escolher;
+    $("sinc-agora").hidden = !!s.escolher;
+    $("sinc-estado").textContent = s.escolher ? "Parada: falta escolher qual cópia vale."
+      : s.erro ? "Não sincronizou: " + s.erro
+      : !s.ligada ? "Ligada. Ainda não sincronizou neste aparelho."
+      : (s.ultima ? "Última sincronização: " + new Date(s.ultima).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }) + ". " : "") + (n ? (n === 1 ? "1 mudança para enviar." : n + " mudanças para enviar.") : "Tudo enviado.");
+    return s;
+  }
+  async function sincronizar(modo) {
+    for (const id of ["sinc-agora", "sinc-enviar", "sinc-receber"]) $(id).disabled = true;
+    msg(modo === "receber" ? "Recebendo os dados da nuvem… não feche esta página." : "Sincronizando… não feche esta página.");
+    try {
+      const r = await AudisSinc.agora(modo);
+      if (r.ok) {
+        if (r.recebidos.length) limparCaches();
+        if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+        msg(`Pronto: ${r.enviados} enviado(s), ${r.recebidos.length} recebido(s)` + (r.juntados ? `, ${r.juntados} juntado(s) (mudaram nos dois lados)` : "") + "." + (r.grandes && r.grandes.length ? " " + r.grandes.length + " arquivo(s) grande(s) demais não foram enviados." : ""));
+      } else if (r.escolher) msg("Escolha acima qual cópia vale.", true);
+      else msg(r.erro || "Não foi possível sincronizar.", true);
+    } catch (e) { msg((e && e.message) || String(e), true); }
+    for (const id of ["sinc-agora", "sinc-enviar", "sinc-receber"]) $(id).disabled = false;
+    await atualizarSinc(); atualizar();
+  }
+  $("sinc-agora").onclick = () => sincronizar();
+  $("sinc-enviar").onclick = () => { if (confirm("Usar os dados deste aparelho? A cópia que está na nuvem é substituída (continua no histórico do GitHub).")) sincronizar("enviar"); };
+  $("sinc-receber").onclick = () => { if (confirm("Usar os dados da nuvem? O que está neste aparelho e não foi baixado será substituído.")) sincronizar("receber"); };
+  // Aparelho novo, sem dados: se já há a senha, a primeira sincronização traz tudo da nuvem.
+  async function primeiraVez(s) { if (s && !s.ligada && !s.escolher && !(await AudisArmazem.temDados().catch(() => true))) await sincronizar(); }
+  atualizarSinc().then(primeiraVez);
 
   $("vazio").onclick = () => { localStorage.setItem("audis:comecar-vazio", "1"); location.href = "./"; };
   atualizar();

@@ -12,7 +12,10 @@
     "test:smoke": "node testes/smoke.mjs",
     "preview": "node scripts/build.mjs --minify && node dev/server.mjs --dist",
     "build:pages": "node scripts/build-pages.mjs",
-    "dados:empacotar": "node scripts/empacotar-dados.mjs"
+    "dados:empacotar": "node scripts/empacotar-dados.mjs",
+    "dados:sincronizar": "node scripts/sincronizar-dados.mjs",
+    "test:sinc": "node testes/sinc.mjs",
+    "test:sinc-telas": "node testes/sinc-telas.mjs"
   },
   "engines": {
     "node": ">=20"

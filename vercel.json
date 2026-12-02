@@ -6,11 +6,12 @@
   "outputDirectory": "site",
   "functions": {
     "api/sample.js": { "maxDuration": 300 },
-    "api/voz.js": { "maxDuration": 60 }
+    "api/voz.js": { "maxDuration": 60 },
+    "api/sinc.js": { "maxDuration": 60 }
   },
   "headers": [
     {
-      "source": "/(sw.js|armazem.js|claude-shim.js|app.js|app.css|manifest.webmanifest)",
+      "source": "/(sw.js|armazem.js|sinc-motor.js|sinc-aparelho.js|sinc-pagina.js|claude-shim.js|app.js|app.css|manifest.webmanifest)",
       "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
     }
   ]
