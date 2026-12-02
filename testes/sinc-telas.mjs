@@ -1,28 +1,47 @@
 // Teste da sincronização pelas telas: dois "celulares" (o site de site/, com service worker) e o
-// servidor do computador, todos ligados a uma nuvem simulada. Não usa a pasta dados/ nem a internet.
+// servidor do computador, todos ligados a um GitHub simulado. Não usa a pasta dados/ nem a internet.
 //   npm run test:sinc-telas     (precisa de npm install e do Chromium do Playwright)
 import { spawn } from 'node:child_process';
+import http from 'node:http';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
-import { redisSimulado, vercelSimulado } from './nuvem-simulada.mjs';
+import { githubSimulado } from './github-simulado.mjs';
 
 const raiz = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const { chromium } = createRequire(import.meta.url)('playwright');
 const FOTOS = process.env.AUDIS_FOTOS || null; // pasta para guardar imagens das telas (opcional)
-const gh = redisSimulado();
-Object.assign(process.env, { KV_REST_API_URL: await gh.iniciar(), KV_REST_API_TOKEN: 'chave-de-teste', UPSTASH_REDIS_REST_URL: '', UPSTASH_REDIS_REST_TOKEN: '', AUDIS_SENHA: 'senha-de-teste', ANTHROPIC_API_KEY: '', ELEVENLABS_API_KEY: '' });
+const gh = githubSimulado();
+Object.assign(process.env, { AUDIS_GIT_API: await gh.iniciar(), AUDIS_GIT_TOKEN: 'token-de-teste', AUDIS_GIT_REPO: 'aluno/audis-dados', AUDIS_SENHA: 'senha-de-teste', ANTHROPIC_API_KEY: '', ELEVENLABS_API_KEY: '' });
 
 await new Promise((ok, no) => spawn(process.execPath, [path.join(raiz, 'scripts/build-pages.mjs')], { stdio: 'ignore' }).on('exit', c => (c ? no(new Error('build-pages falhou')) : ok())));
-const vercel = await vercelSimulado({ site: true });
-const SITE = vercel.url;
+const funcoes = { config: (await import('../api/config.js')).default, sinc: (await import('../api/sinc.js')).default };
+const TIPOS = { html: 'text/html; charset=utf-8', js: 'text/javascript; charset=utf-8', css: 'text/css; charset=utf-8', png: 'image/png', webmanifest: 'application/manifest+json' };
+// Faz o papel do Vercel: serve site/ e chama as funções de api/.
+const vercel = http.createServer(async (req, res) => {
+  const url = new URL(req.url, 'http://x');
+  const m = /^\/api\/(\w+)$/.exec(url.pathname);
+  if (m && funcoes[m[1]]) {
+    const ch = []; for await (const c of req) ch.push(c);
+    try { req.body = JSON.parse(Buffer.concat(ch).toString('utf8') || '{}'); } catch { req.body = {}; }
+    res.status = s => { res.statusCode = s; return res; };
+    res.json = o => { res.setHeader('content-type', 'application/json'); res.end(JSON.stringify(o)); };
+    return funcoes[m[1]](req, res);
+  }
+  const f = path.join(raiz, 'site', url.pathname === '/' ? 'index.html' : url.pathname.slice(1));
+  if (!f.startsWith(path.join(raiz, 'site')) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404, { 'content-type': 'text/html' }); return res.end('<h1>404</h1>'); }
+  res.writeHead(200, { 'content-type': TIPOS[f.split('.').pop()] || 'application/octet-stream', 'cache-control': 'no-cache' });
+  fs.createReadStream(f).pipe(res);
+});
+await new Promise(ok => vercel.listen(0, '127.0.0.1', ok));
+const SITE = 'http://127.0.0.1:' + vercel.address().port;
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'audis-sinc-telas-'));
 const PORT = String(5800 + Math.floor(Math.random() * 300));
-const pc = spawn(process.execPath, [path.join(raiz, 'dev/server.mjs')], { env: { ...process.env, PORT, AUDIS_DADOS: path.join(tmp, 'dados'), AUDIS_SINC_URL: SITE }, stdio: 'pipe' });
+const pc = spawn(process.execPath, [path.join(raiz, 'dev/server.mjs')], { env: { ...process.env, PORT, AUDIS_DADOS: path.join(tmp, 'dados') }, stdio: 'pipe' });
 await new Promise((ok, no) => { pc.stdout.on('data', d => String(d).includes('http://') && ok()); pc.on('exit', c => no(new Error('servidor saiu: ' + c))); });
 
 const browser = await chromium.launch();
@@ -58,7 +77,7 @@ try {
     await c1.click('#sinc-agora');
     await espera(async () => /Pronto: \d+ enviado/.test(await c1.textContent('#msg')), 20000, 'envio inicial');
     const f = gh.arquivos();
-    assert.ok(f['db/mapas/m1.json'] && Object.keys(f).some(p => p.startsWith('db/pages/')), 'acervo e mapa na nuvem');
+    assert.ok(f['db/mapas/m1.json'] && Object.keys(f).some(p => p.startsWith('db/pages/')), 'acervo e mapa no repositório');
     assert.ok(!Object.keys(f).some(p => /^db\/(meta|journal)\//.test(p)));
   });
 
@@ -124,6 +143,6 @@ try {
   assert.deepEqual(erros, [], 'erros nas páginas');
   console.log(`\n${n} verificações passaram.`);
 } finally {
-  await browser.close(); pc.kill(); await vercel.parar(); await gh.parar();
+  await browser.close(); pc.kill(); vercel.close(); await gh.parar();
   fs.rmSync(tmp, { recursive: true, force: true });
 }

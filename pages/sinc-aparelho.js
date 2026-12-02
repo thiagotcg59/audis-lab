@@ -1,6 +1,6 @@
 /*
  * Sincronização no celular (endereço do Vercel): liga o motor (sinc-motor.js, cópia de sinc/motor.cjs)
- * ao que está guardado no navegador (armazem.js) e à função api/sinc, que guarda a cópia na nuvem (banco no Vercel).
+ * ao que está guardado no navegador (armazem.js) e à função api/sinc, que fala com o GitHub.
  * É carregado pelo service worker (sw.js) e por dados.html. Precisa de armazem.js e sinc-motor.js antes.
  *
  * Só funciona onde o endereço tem api/sinc configurada (Vercel) e este aparelho tem a senha guardada.
@@ -13,7 +13,7 @@
   const EXT = { "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp", "image/gif": "gif", "image/svg+xml": "svg", "application/pdf": "pdf", "video/mp4": "mp4", "video/webm": "webm", "text/plain": "txt", "text/csv": "csv", "text/markdown": "md", "application/json": "json" };
   const TIPO = Object.fromEntries(Object.entries(EXT).map(([t, e]) => [e, t]));
 
-  // "coleção/id" do banco <-> nome do arquivo na nuvem (o mesmo nome de arquivo da pasta dados/ do computador)
+  // "coleção/id" do banco <-> caminho no repositório (o mesmo nome de arquivo da pasta dados/ do computador)
   const caminhoDoc = chave => "db/" + chave.split("/").map(encodeURIComponent).join("/") + ".json";
   const chaveDoc = caminho => caminho.slice(3, -5).split("/").map(decodeURIComponent).join("/");
   const caminhoAsset = (id, tipo) => "assets/" + id + "." + (EXT[tipo] || "bin");

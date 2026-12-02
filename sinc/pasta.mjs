@@ -1,11 +1,10 @@
 // Lado "computador" da sincronização: a pasta dados/ vista pelo motor (sinc/motor.cjs).
-// Os arquivos de dados/db e dados/assets já têm o mesmo nome e o mesmo conteúdo que vão para a nuvem.
+// Os arquivos de dados/db e dados/assets já têm o mesmo nome e o mesmo conteúdo que vão para o repositório.
 // O que este computador tinha na última sincronização fica em dados/.sinc.json.
 import fs from 'node:fs';
 import path from 'node:path';
 import motor from './motor.cjs';
-import { sincroniza } from './caminhos.mjs';
-import { remotoHttp } from './remoto-http.mjs';
+import { sincroniza } from './github.mjs';
 
 export function pastaLocal(dados) {
   const arqEstado = path.join(dados, '.sinc.json');
@@ -58,8 +57,8 @@ export function pastaLocal(dados) {
   };
 }
 
-// Uma rodada de sincronização da pasta dados/ com a nuvem. Uma de cada vez.
-// modo "receber" troca arquivos da pasta pelos da nuvem: antes, a pasta inteira é copiada para dados-antes-de-receber-<data>/.
+// Uma rodada de sincronização da pasta dados/ com o repositório. Uma de cada vez.
+// modo "receber" troca arquivos da pasta pelos do repositório: antes, a pasta inteira é copiada para dados-antes-de-receber-<data>/.
 let emCurso = null;
 export function sincronizarPasta(dados, { modo, remoto } = {}) {
   if (emCurso) return emCurso;
@@ -70,7 +69,8 @@ export function sincronizarPasta(dados, { modo, remoto } = {}) {
       copia = path.join(path.dirname(dados), 'dados-antes-de-receber-' + new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19));
       fs.cpSync(dados, copia, { recursive: true });
     }
-    const r = await motor.sincronizar({ local, remoto: remoto || remotoHttp(), modo, quem: 'computador' });
+    const { remotoDireto } = await import('./github.mjs');
+    const r = await motor.sincronizar({ local, remoto: remoto || remotoDireto(), modo, quem: 'computador' });
     return { ...r, copia };
   })().finally(() => { emCurso = null; });
   return emCurso;

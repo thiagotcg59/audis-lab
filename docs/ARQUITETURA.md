@@ -167,28 +167,25 @@ Chaves `magis:*` e `audis:*`: filtros de telas, modo e sessão do dia dos Flashc
 
 ## Sincronização dos dados (pasta `sinc/`)
 
-Fora do claude.ai, o banco de cada aparelho pode ser sincronizado com uma cópia na nuvem: um Redis da Upstash ligado ao projeto no Vercel, acessado só pela função `api/sinc`. A nuvem guarda os mesmos arquivos da pasta `dados/` (`db/<coleção>/<id>.json`, `assets/<id>.<ext>`). Não mexe no núcleo nem nos módulos: fica toda abaixo do `window.claude` simulado. O git não participa.
+Fora do claude.ai, o banco de cada aparelho pode ser sincronizado com um repositório **privado** do GitHub, que guarda os mesmos arquivos da pasta `dados/` (`db/<coleção>/<id>.json`, `assets/<id>.<ext>`). Não mexe no núcleo nem nos módulos: fica toda abaixo do `window.claude` simulado.
 
 | Arquivo | Papel |
 |---|---|
-| `sinc/motor.cjs` | O motor, igual no computador e no celular (vira `site/sinc-motor.js`). Para cada arquivo compara o aparelho, a nuvem e a "base" (o sha que o aparelho tinha na última sincronização): recebe, envia ou junta. `juntarPagina` junta páginas do acervo registro a registro (vale o `rev` mais alto, a mesma regra de `dd` no núcleo); `juntar` junta os outros documentos campo a campo, e listas de objetos com `id` item a item |
-| `sinc/redis.mjs` | O banco, pela API REST da Upstash (sem pacote). Chaves: `audis:c` (número da última gravação), `audis:arv` (arquivo › sha), `audis:b:<sha>` (conteúdo), `audis:trava`. `gravar` recebe a versão esperada de cada arquivo e devolve erro `conflito` se a nuvem mudou (o motor recomeça). A versão anterior de cada arquivo fica 30 dias, para o motor juntar com base |
-| `sinc/caminhos.mjs` | Quais nomes de arquivo são aceitos (só `db/` e `assets/`) |
-| `api/sinc.js` | Função do Vercel: confere `AUDIS_SENHA` e atende `testar`, `estado`, `ler` e `gravar`. A chave do banco não sai do servidor |
+| `sinc/motor.cjs` | O motor, igual no computador e no celular (vira `site/sinc-motor.js`). Para cada arquivo compara o aparelho, o repositório e a "base" (o sha que o aparelho tinha na última sincronização): recebe, envia ou junta. `juntarPagina` junta páginas do acervo registro a registro (vale o `rev` mais alto, a mesma regra de `dd` no núcleo); `juntar` junta os outros documentos campo a campo, e listas de objetos com `id` item a item |
+| `sinc/github.mjs` | Ponte com a API do GitHub (blobs, árvores, commits). Usa `AUDIS_GIT_TOKEN`, `AUDIS_GIT_REPO`, `AUDIS_GIT_RAMO`. Recusa repositório público e caminhos fora de `db/` e `assets/`. `gravar` recebe a versão esperada de cada arquivo e devolve erro `conflito` se o repositório mudou (o motor recomeça) |
+| `sinc/pasta.mjs` | Lado do computador: a pasta `dados/` como "local" do motor. O estado fica em `dados/.sinc.json`. "Mudou" é todo arquivo com sha diferente da base, inclusive o que foi mexido fora do app |
+| `api/sinc.js` | Função do Vercel: confere `AUDIS_SENHA` e repassa `estado`, `ler` e `gravar` ao GitHub. O token não sai do servidor |
 | `pages/sinc-aparelho.js` | Lado do celular: o IndexedDB como "local" e `api/sinc` como "remoto". Estado e marcas de mudança no banco `audis-sinc` (`pages/armazem.js`) |
-| `sinc/pasta.mjs` e `sinc/remoto-http.mjs` | Lado do computador: a pasta `dados/` como "local" (estado em `dados/.sinc.json`; "mudou" é todo arquivo com sha diferente da base, inclusive o que foi mexido fora do app) e o mesmo `api/sinc` como "remoto" (`AUDIS_SINC_URL` e `AUDIS_SENHA` no `.env`) |
 | `pages/sw.js` e `dev/server.mjs` | Respondem `/__sinc` (estado) e `/__sinc/agora` (uma rodada). O service worker marca cada gravação do app para subir |
 | `dev/sinc-pagina.js` | Na página (computador e celular): decide quando pedir uma rodada (ao abrir, 3 s depois de parar de gravar, a cada minuto, ao voltar para o app), mostra o estado no rodapé e aplica o que chegou |
 | `scripts/sincronizar-dados.mjs` | `npm run dados:sincronizar`, com `--receber` e `--enviar` para a primeira vez |
-| `testes/nuvem-simulada.mjs` | Redis e Vercel de mentira, na memória, para `test:sinc` e `test:sinc-telas` |
 
 Pontos que evitam erro:
 
 - `journal/*` e `meta/*` (diário e trava de gravação do acervo) **não** sincronizam: valem só dentro de um aparelho.
 - Quando chegam dados com o app aberto, `window.__audisShim.recarregar` (em `dev/claude-shim.js`) relê as coleções e dispara os `onSnapshot`. O núcleo (`sh.onPages` › `reconcile`) e os módulos que acompanham a coleção se atualizam sozinhos. Se uma coleção foi lida sem `onSnapshot`, aparece o aviso "Chegaram dados de outro aparelho · Atualizar". Módulo novo com armazenamento próprio: use `onSnapshot`, e ponha a chave da cópia do `localStorage` em `CACHES` (`dev/sinc-pagina.js` e `pages/dados.html`).
 - Primeira vez num aparelho: se só um lado tem dados, eles vão para o outro. Se os dois têm dados diferentes, o motor para com `escolher` e nada muda até a pessoa escolher. A escolha fica guardada (`inicial`) para a rodada continuar se for interrompida.
-- Um documento ou imagem que passe do que o Vercel aceita num pedido (uns 2,5 MB) não sobe; o motor devolve em `grandes`.
-- Os limites do plano gratuito da Upstash (espaço, pedidos por mês, tamanho de pedido) não foram conferidos na documentação ao escrever isto. `sinc/redis.mjs` manda os conteúdos em pedidos de até 800 KB e traduz o erro de limite para a tela.
+- Um documento de mapa ou teoria que cresça além do que o Vercel aceita num pedido (uns 2,5 MB) não sobe; o motor devolve em `grandes`.
 
 ## Os módulos
 
