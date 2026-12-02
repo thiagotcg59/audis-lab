@@ -28,10 +28,9 @@
   // esse endereço; se não, segue para o navegador (browser_fallback_url), como um link comum.
   // __tcPacote: nome do app do TEC na Play Store (o "id=" do link da loja). Com ele, o Android vai direto para o app;
   // vazio, o Android escolhe quem abre o endereço (o app do TEC, se ele se declarar para esses links).
-  var __tcPacote = "";
+  var __tcPacote = "com.tecconcursos";
   function __tcLink(u) {
-    let android = typeof navigator != "undefined" && /Android/i.test(navigator.userAgent || "");
-    if (!android || !__tcEhTec(u)) return { href: u, target: "_blank", rel: "noopener noreferrer" };
+    if (!__tcAndroid() || !__tcEhTec(u)) return { href: u, target: "_blank", rel: "noopener noreferrer" };
     let x = new URL(u);
     return {
       href:
@@ -41,6 +40,16 @@
         "S.browser_fallback_url=" + encodeURIComponent(u) + ";end",
     };
   }
+  // Só abre o app do TEC na tela inicial dele (sem ir a um caderno). É o caminho garantido no Android quando o app
+  // não aceita abrir o link do caderno; sem o app instalado, vai para o link no navegador.
+  function __tcApp(u) {
+    return {
+      href:
+        "intent:#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;package=" + __tcPacote +
+        ";S.browser_fallback_url=" + encodeURIComponent(u || "https://www.tecconcursos.com.br/") + ";end",
+    };
+  }
+  const __tcAndroid = () => typeof navigator != "undefined" && /Android/i.test(navigator.userAgent || "");
   function __tcSalvar(assId, url) {
     let l = { ...__tcLinks() };
     url ? (l[assId] = url) : delete l[assId];
@@ -88,7 +97,7 @@
             { className: "mm-btns" },
             h("button", { type: "submit", className: "qd-btn pri" }, "Salvar link"),
             atual ? h("button", { type: "button", className: "qd-btn", onClick: () => setEdita(!1) }, "Cancelar") : null,
-            h("a", { className: "qd-btn", ...__tcLink("https://www.tecconcursos.com.br/") }, "Abrir o TEC ↗"),
+            h("a", { className: "qd-btn", ...(__tcAndroid() ? __tcApp() : __tcLink("https://www.tecconcursos.com.br/")) }, "Abrir o TEC ↗"),
           ),
         ),
       );
@@ -98,10 +107,12 @@
       { className: "as-c tc" },
       h("span", { className: "small-label" }, "TEC CONCURSOS"),
       h("p", { className: "tc-url", title: atual }, atual.replace(/^https?:\/\/(www\.)?/i, "")),
+      __tcAndroid() && tec ? h("p", { className: "tc-dica" }, "Se o caderno abrir no navegador, use “Só abrir o app” e procure o caderno nos seus cadernos do TEC.") : null,
       h(
         "div",
         { className: "mm-btns" },
         h("a", { className: "qd-btn pri", ...__tcLink(atual) }, tec ? "Abrir no TEC ↗" : "Abrir o link ↗"),
+        __tcAndroid() && tec ? h("a", { className: "qd-btn", ...__tcApp(atual) }, "Só abrir o app") : null,
         h("button", { type: "button", className: "qd-btn", onClick: abrirEdicao }, "Trocar"),
         h(
           "button",
