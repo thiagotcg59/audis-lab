@@ -10505,3 +10505,65 @@ b.mm-gap.done.p {
   font-size: 13px;
   color: var(--muted);
 }
+/* Explicação simples dos ramos de um mapa (módulo 38) */
+.mx {
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  align-items: flex-start;
+  margin-top: 8px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+  min-width: 0;
+}
+.mx-top {
+  align-self: stretch;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  justify-content: space-between;
+  align-items: center;
+}
+.mx p {
+  margin: 0;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.mx p.mx-intro,
+.mx p.mx-aviso {
+  color: var(--muted);
+  font-size: 14px;
+}
+.mx-b {
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.mx-b h3 {
+  margin: 0;
+  font:
+    700 15px Arial,
+    sans-serif;
+  color: #35432e;
+  overflow-wrap: anywhere;
+}
+.mx p.mx-ex {
+  background: #f3f4f0;
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+.mx-ex .small-label {
+  display: block;
+  margin-bottom: 2px;
+}
+.mx-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+}
+.mx .qd-btn {
+  white-space: normal;
+}

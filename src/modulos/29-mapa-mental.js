@@ -1050,6 +1050,8 @@
         { className: "meta" },
         "As palavras em destaque são as que ficam escondidas no treino.",
       ),
+      // explicação simples da página, com exemplos e áudio (módulo 38)
+      ed ? null : h(__MXExp, { map, page }),
     );
   }
 
