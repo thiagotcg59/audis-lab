@@ -6,7 +6,7 @@
   //   pdfs/<id>      { aid (id do assunto), nome, asset, bytes, pags, tx (nº de partes do texto), at, up,
   //                    chat: [{ r: "u" | "c", x, pg: [páginas citadas], at }] (últimas 30 mensagens) }
   //   pdftxt/<id>t<n> { p: [texto de cada página], de: índice da primeira página desta parte }
-  // O leitor usa o pdf.js (vendor/pdfjs/, servido no computador, no GitHub Pages e no Vercel). Onde ele não
+  // O leitor usa o pdf.js (vendor/pdfjs/, arquivos .js, servido no computador, no GitHub Pages e no Vercel). Onde ele não
   // existe (claude.ai), o PDF abre no leitor do navegador e a conversa fica escondida, porque falta o texto.
   var __pfStore = { items: {}, ready: !1, loaded: !1, listeners: new Set(), err: "", busy: {}, rerr: {}, txt: {}, add: "" };
   var __pfMaxChat = 30;
@@ -110,9 +110,9 @@
     return (__pfLibP ||= (async () => {
       try {
         let base = document.baseURI,
-          lib = await import(new URL("vendor/pdfjs/pdf.min.mjs", base).href);
+          lib = await import(new URL("vendor/pdfjs/pdf.min.js", base).href); // .js e não .mjs: todo servidor manda .js com o tipo certo, e módulo exige isso
         if (!lib || typeof lib.getDocument != "function") return null;
-        lib.GlobalWorkerOptions.workerSrc = new URL("vendor/pdfjs/pdf.worker.min.mjs", base).href;
+        lib.GlobalWorkerOptions.workerSrc = new URL("vendor/pdfjs/pdf.worker.min.js", base).href;
         return lib;
       } catch {
         return null;
@@ -129,10 +129,19 @@
     __pfAberto.p = (async () => {
       let lib = await __pfLib();
       if (!lib) throw { code: "sem_leitor" };
-      let r = await fetch(__pfSrc(p));
-      if (!r.ok) throw { code: "sem_arquivo" };
+      let r;
+      try {
+        r = await fetch(__pfSrc(p));
+      } catch (e) {
+        throw { code: "rede", det: String(e?.message || e) };
+      }
+      if (!r.ok) throw { code: r.status === 404 ? "sem_arquivo" : "rede", det: "HTTP " + r.status };
       let data = new Uint8Array(await r.arrayBuffer());
-      return lib.getDocument({ data, isEvalSupported: !1 }).promise;
+      try {
+        return await lib.getDocument({ data, isEvalSupported: !1 }).promise;
+      } catch (e) {
+        throw { code: "pdf", det: [e?.name, e?.message].filter(Boolean).join(": ") || String(e) };
+      }
     })();
     __pfAberto.p.catch(() => {
       __pfAberto.id === p.id && ((__pfAberto.id = ""), (__pfAberto.p = null));
@@ -256,6 +265,57 @@
           : "Não foi possível guardar o PDF agora. Tente de novo.";
     } finally {
       __pfStore.add = "";
+      __pfEmit();
+    }
+  }
+  // Liga um arquivo novo a um PDF já guardado (o arquivo não chegou a este aparelho, ou se perdeu).
+  // Mantém a conversa; tira o texto de novo só se ele não tinha sido tirado.
+  async function __pfTrocarArquivo(p, arq) {
+    if (!arq || __pfStore.busy["arq:" + p.id]) return;
+    __pfStore.busy["arq:" + p.id] = !0;
+    __pfStore.rerr["arq:" + p.id] = "";
+    __pfEmit();
+    try {
+      let a = __qdStore.assets === void 0 ? await ka("assets") : __qdStore.assets;
+      if (!a) throw { code: "sem_envio" };
+      let up = await a.upload(arq, { type: "application/pdf" });
+      up.url && (__qdStore.urls[up.id] = up.url);
+      let novo = { ...__pfStore.items[p.id], asset: up.id, bytes: arq.size };
+      if (!novo.tx) {
+        let lib = await __pfLib();
+        if (lib) {
+          let doc = await lib.getDocument({ data: new Uint8Array(await arq.arrayBuffer()), isEvalSupported: !1 }).promise,
+            pags = await __pfTextoDe(doc),
+            db = await ka("db"),
+            parte = [],
+            de = 0,
+            tam = 0,
+            tx = 0;
+          novo.pags = doc.numPages;
+          doc.destroy();
+          for (let t of pags) {
+            t = t.slice(0, 6e4);
+            if (parte.length && tam + t.length * 2 > __pfParte) {
+              await db.doc("pdftxt/" + p.id + "t" + tx++).set({ p: parte, de });
+              de += parte.length;
+              parte = [];
+              tam = 0;
+            }
+            parte.push(t);
+            tam += t.length * 2;
+          }
+          parte.length && (await db.doc("pdftxt/" + p.id + "t" + tx++).set({ p: parte, de }));
+          pags.some((t) => t) && ((novo.tx = tx), (__pfStore.txt[p.id] = pags));
+        }
+      }
+      __pfAberto.id === p.id && ((__pfAberto.id = ""), (__pfAberto.p = null));
+      let velho = p.asset;
+      await __pfGrava(novo);
+      velho && velho !== up.id && a.delete(velho).catch(() => {});
+    } catch {
+      __pfStore.rerr["arq:" + p.id] = "Não foi possível guardar o arquivo agora. Tente de novo.";
+    } finally {
+      delete __pfStore.busy["arq:" + p.id];
       __pfEmit();
     }
   }
@@ -502,6 +562,8 @@
       [zoom, setZoom] = __rdR.useState(1),
       [atual, setAtual] = __rdR.useState(1),
       [campo, setCampo] = __rdR.useState("");
+    let [tent, setTent] = __rdR.useState(0),
+      inpArq = __rdR.useRef(null);
     __rdR.useEffect(() => {
       let vivo = !0;
       setSt({ fase: "abrindo" });
@@ -510,11 +572,11 @@
           let v = (await doc.getPage(1)).getViewport({ scale: 1 });
           vivo && setSt({ fase: "pronto", doc, n: doc.numPages, ar: v.height / v.width });
         })
-        .catch((e) => vivo && setSt({ fase: e?.code === "sem_leitor" ? "sem" : "erro" }));
+        .catch((e) => vivo && setSt(e?.code === "sem_leitor" ? { fase: "sem" } : { fase: "erro", code: e?.code || "pdf", det: e?.det || "" }));
       return () => {
         vivo = !1;
       };
-    }, [p.id]);
+    }, [p.id, p.asset, tent]);
     __rdR.useEffect(() => {
       let c = raiz.current;
       if (!c) return;
@@ -631,7 +693,45 @@
         h("iframe", { className: "pf-frame", src: __pfSrc(p), title: p.nome }),
         h("a", { className: "qd-btn", href: __pfSrc(p), target: "_blank", rel: "noopener" }, "Abrir em outra aba ↗"),
       );
-    if (st.fase === "erro") return h(te, null, "Não foi possível abrir este PDF.");
+    if (st.fase === "erro") {
+      let ocupado = !!__pfStore.busy["arq:" + p.id],
+        errArq = __pfStore.rerr["arq:" + p.id];
+      return h(
+        "div",
+        { className: "pf-erro" },
+        h(
+          te,
+          null,
+          st.code === "sem_arquivo"
+            ? "O arquivo deste PDF não está neste aparelho. Ele pode ter sido guardado em outro aparelho e não ter chegado aqui (arquivos grandes não sincronizam). Escolha o arquivo de novo para lê-lo aqui."
+            : st.code === "rede"
+              ? "Não consegui carregar o arquivo deste PDF agora."
+              : "O leitor não conseguiu abrir este PDF neste aparelho.",
+        ),
+        st.det ? h("p", { className: "pf-meta" }, "Detalhe: ", st.det) : null,
+        h("p", { className: "pf-meta" }, "A conversa com o Claude continua funcionando: ela usa o texto guardado com o PDF."),
+        ocupado ? h("p", { className: "pf-meta", role: "status" }, "Guardando o arquivo…") : null,
+        errArq ? h("p", { className: "tc-erro", role: "alert" }, errArq) : null,
+        h("input", {
+          ref: inpArq,
+          type: "file",
+          accept: "application/pdf,.pdf",
+          hidden: !0,
+          onChange: (e) => {
+            let f = e.target.files && e.target.files[0];
+            e.target.value = "";
+            f && __pfTrocarArquivo(p, f);
+          },
+        }),
+        h(
+          "div",
+          { className: "mm-btns" },
+          h("button", { type: "button", className: "qd-btn pri", disabled: ocupado, onClick: () => ((__pfAberto.id = ""), (__pfAberto.p = null), setTent(tent + 1)) }, "Tentar de novo"),
+          h("button", { type: "button", className: "qd-btn", disabled: ocupado, onClick: () => inpArq.current && inpArq.current.click() }, "Escolher o arquivo de novo"),
+          st.code !== "sem_arquivo" ? h("a", { className: "qd-btn", href: __pfSrc(p), target: "_blank", rel: "noopener" }, "Abrir no leitor do aparelho ↗") : null,
+        ),
+      );
+    }
     return h(
       "div",
       { className: "pf-leitor" },

@@ -134,7 +134,7 @@ const servidor = http.createServer(async (req, res) => {
     if (req.method === 'GET' && p === '/__sinc') return json(res, 200, await estadoSinc());
     if (req.method === 'POST' && p === '/__sinc/agora') return json(res, 200, await rodarSinc());
     // pdf.js (leitor dos PDFs do assunto, módulo 39)
-    if (req.method === 'GET' && /^\/vendor\/pdfjs\/pdf(\.worker)?\.min\.mjs$/.test(p)) return arquivo(res, path.join(raiz, p.slice(1)), 'text/javascript; charset=utf-8');
+    if (req.method === 'GET' && /^\/vendor\/pdfjs\/pdf(\.worker)?\.min\.js$/.test(p)) return arquivo(res, path.join(raiz, p.slice(1)), 'text/javascript; charset=utf-8');
     if (req.method === 'GET' && p === '/dev/claude-shim.js') return arquivo(res, path.join(raiz, 'dev/claude-shim.js'), 'text/javascript; charset=utf-8');
     if (req.method === 'GET' && p === '/app.js') { if (DIST) return arquivo(res, path.join(raiz, 'dist/app.js'), 'text/javascript; charset=utf-8'); res.writeHead(200, { 'content-type': 'text/javascript; charset=utf-8', 'cache-control': 'no-store' }); return res.end(montarJs()); }
     if (req.method === 'GET' && p === '/app.css') return arquivo(res, path.join(raiz, DIST ? 'dist/app.css' : 'src/app.css'), 'text/css; charset=utf-8');
