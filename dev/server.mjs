@@ -73,7 +73,7 @@ function limparSchema(s) {
   if (o.type === 'object' && !o.properties) o.properties = {};
   return o;
 }
-async function pedirIA({ turns, tools, modelTier }) {
+async function pedirIA({ turns, tools, modelTier, cache }) {
   if (!Array.isArray(turns) || !turns.length) throw { status: 400, code: 'invalid_request', message: 'entrada vazia' };
   const modelo = (MODELOS[IA] || {})[modelTier] || (MODELOS[IA] || {}).default;
   const erro = (r, out, nome) => ({ status: r.status, code: r.status === 429 ? 'rate_limited' : r.status === 401 || r.status === 403 ? 'not_granted' : 'upstream_error', message: out?.error?.message || 'erro da API ' + nome });
@@ -82,7 +82,7 @@ async function pedirIA({ turns, tools, modelTier }) {
     let ponte;
     try { ponte = await import('../ia/claude.mjs'); }
     catch (e) { throw { status: 503, code: 'unavailable', message: 'Falta instalar as dependências da IA: rode "npm install" na pasta do projeto.' }; }
-    return ponte.pedirClaude({ turns, tools, modelTier });
+    return ponte.pedirClaude({ turns, tools, modelTier, cache });
   }
   if (IA === 'gemini') {
     const contents = turns.map(t => t.role === 'tool'
@@ -133,6 +133,8 @@ const servidor = http.createServer(async (req, res) => {
     if (req.method === 'GET' && p === '/dev/sinc-pagina.js') return arquivo(res, path.join(raiz, 'dev/sinc-pagina.js'), 'text/javascript; charset=utf-8');
     if (req.method === 'GET' && p === '/__sinc') return json(res, 200, await estadoSinc());
     if (req.method === 'POST' && p === '/__sinc/agora') return json(res, 200, await rodarSinc());
+    // pdf.js (leitor dos PDFs do assunto, módulo 39)
+    if (req.method === 'GET' && /^\/vendor\/pdfjs\/pdf(\.worker)?\.min\.mjs$/.test(p)) return arquivo(res, path.join(raiz, p.slice(1)), 'text/javascript; charset=utf-8');
     if (req.method === 'GET' && p === '/dev/claude-shim.js') return arquivo(res, path.join(raiz, 'dev/claude-shim.js'), 'text/javascript; charset=utf-8');
     if (req.method === 'GET' && p === '/app.js') { if (DIST) return arquivo(res, path.join(raiz, 'dist/app.js'), 'text/javascript; charset=utf-8'); res.writeHead(200, { 'content-type': 'text/javascript; charset=utf-8', 'cache-control': 'no-store' }); return res.end(montarJs()); }
     if (req.method === 'GET' && p === '/app.css') return arquivo(res, path.join(raiz, DIST ? 'dist/app.css' : 'src/app.css'), 'text/css; charset=utf-8');

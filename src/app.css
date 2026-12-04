@@ -10567,3 +10567,268 @@ b.mm-gap.done.p {
 .mx .qd-btn {
   white-space: normal;
 }
+
+/* PDFs do assunto: cartão, leitor e conversa (src/modulos/39-pdf-do-assunto.js) */
+.pf-lista {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.pf-lista li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 10px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.pf-meta,
+.as-c p.pf-meta {
+  color: var(--muted);
+  font-size: 13.5px;
+}
+.pf .page-intro h1 {
+  overflow-wrap: anywhere;
+}
+.pf .page-intro p.pf-meta {
+  margin-top: 6px;
+}
+.pf button.text-link,
+.pf-chat button.text-link {
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  font: inherit;
+  font-size: 13.5px;
+}
+.pf-abas {
+  display: none;
+  gap: 8px;
+  margin: 18px 0 12px;
+}
+.pf-corpo {
+  margin-top: 18px;
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(320px, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+.pf-col-ler,
+.pf-col-chat {
+  min-width: 0;
+}
+.pf-leitor {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.pf-barra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+}
+.pf-barra .qd-btn.sq {
+  min-width: 36px;
+  justify-content: center;
+  font-size: 16px;
+  padding: 5px 10px;
+}
+.pf-zoom {
+  min-width: 3.2em;
+  text-align: center;
+  font: 600 13px Arial, sans-serif;
+  color: #35432e;
+}
+.pf-ir {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13.5px;
+  color: var(--muted);
+  margin-right: auto;
+}
+.pf-ir input {
+  width: 3.6em;
+  border: 1px solid #cfd5c7;
+  border-radius: 8px;
+  padding: 5px 6px;
+  text-align: center;
+  font: 16px Arial, sans-serif;
+  color: var(--ink);
+}
+.pf-ver {
+  position: relative;
+  height: calc(100vh - 210px);
+  min-height: 420px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: #e9ece6;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px;
+}
+.pf-pag {
+  position: relative;
+  margin: 0 auto 12px;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+}
+.pf-ver.largo .pf-pag {
+  margin-left: 0;
+}
+.pf-tela,
+.pf-tela canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.pf-num {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: rgba(53, 67, 46, 0.75);
+  color: #fff;
+  font: 600 11px Arial, sans-serif;
+}
+.pf-abrindo {
+  padding: 20px;
+}
+.pf-sem {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: flex-start;
+}
+.pf-frame {
+  width: 100%;
+  height: calc(100vh - 230px);
+  min-height: 420px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+}
+.pf-chat {
+  position: sticky;
+  top: 12px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: calc(100vh - 160px);
+  min-width: 0;
+}
+.pf-msgs {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 120px;
+  flex: 1 1 auto;
+  overflow-y: auto;
+}
+.pf-msgs > p.pf-meta {
+  margin: 0;
+}
+.te-msg.pf-resp {
+  max-width: 100%;
+}
+.pf-resp p,
+.pf-resp ul {
+  margin: 0 0 6px;
+}
+.pf-resp ul {
+  padding-left: 18px;
+  list-style: disc outside;
+}
+.pf-resp > :last-child {
+  margin-bottom: 0;
+}
+.pf-pg {
+  display: inline;
+  white-space: nowrap;
+  background: none;
+  border: 0;
+  padding: 0;
+  color: #4b5c48;
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.pf-pgs {
+  margin-top: 6px;
+  font-size: 12.5px;
+  color: var(--muted);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+}
+.pf-atalhos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.pf-atalhos .qd-btn {
+  white-space: normal;
+  font-size: 12.5px;
+  padding: 6px 11px;
+}
+.pf-chat form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.pf-chat textarea {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid #cfd5c7;
+  border-radius: 8px;
+  padding: 10px;
+  resize: vertical;
+  color: var(--ink);
+  background: #fff;
+  font: 16px/1.4 Arial, sans-serif;
+}
+@media (max-width: 1100px) {
+  .pf-abas {
+    display: flex;
+  }
+  .pf-corpo {
+    display: block;
+    margin-top: 0;
+  }
+  .pf-corpo.aba-ler .pf-col-chat,
+  .pf-corpo.aba-chat .pf-col-ler {
+    display: none;
+  }
+  .pf-chat {
+    position: static;
+    max-height: none;
+  }
+  .pf-msgs {
+    max-height: calc(100vh - 330px);
+    min-height: 200px;
+  }
+}
+@media (max-width: 640px) {
+  .pf-ver {
+    padding: 6px;
+    height: calc(100vh - 170px);
+    border-radius: 8px;
+  }
+  .pf-pag {
+    margin-bottom: 8px;
+  }
+  .pf-chat {
+    padding: 12px;
+  }
+}

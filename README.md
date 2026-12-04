@@ -58,6 +58,8 @@ src/
     26-quadro-do-topico.js
     27-plano-da-semana.js
     28-material-unico-do-subtema.js
+    …
+    39-pdf-do-assunto.js  PDFs do assunto: leitor e conversa com o Claude
   90-nucleo-2.js          resto do núcleo: Material, Erros, Professor, Desempenho, Adicionar, rotas
   app.css                 estilos
   index.html              trecho de página publicado no claude.ai
@@ -70,6 +72,7 @@ scripts/build.mjs         junta src/ em dist/
 testes/smoke.mjs          teste rápido das telas
 dados/                    SEUS DADOS (fora do git): banco e imagens
 publicado-v29/            cópia exata do que está publicado no claude.ai
+vendor/pdfjs/             pdf.js, o leitor de PDF (não editar)
 docs/                     arquitetura, funcionalidades e imagens das ideias
 AGENTS.md                 instruções para o agente do Antigravity
 ```
@@ -110,6 +113,15 @@ O app pede o áudio de um parágrafo por vez (o seguinte só é pedido quando o 
 Sem chave, o app funciona normalmente e esconde o que depende de IA.
 
 A ponte foi testada contra uma API simulada (formato dos pedidos, rodadas com ferramentas, imagens, erros, senha). Ainda não rodou contra a API real: o primeiro uso com a sua chave é o teste. Imagens muito pesadas (acima de uns 3 MB) podem não passar pelo limite de envio do Vercel.
+
+## PDFs do assunto
+
+Na página de cada assunto do edital, o cartão **PDFs do assunto** guarda PDFs (por exemplo, o caderno do TEC impresso em PDF). Cada PDF abre numa tela com o leitor e a conversa com o Claude: lado a lado no computador, em abas "Ler" e "Conversar" no celular.
+
+- **Leitor:** as páginas são desenhadas na resolução da tela (nítidas no celular), com zoom e "ir para a página". Usa o pdf.js, guardado em `vendor/pdfjs/`.
+- **Conversa:** o Claude lê o texto do PDF (tirado uma vez, quando o PDF é guardado) e cita as páginas; tocar em "pág. N" leva o leitor até ela. Há atalhos prontos (temas que mais caem, pegadinhas, resumo, "me teste"). O pedido liga o cache da API, então as perguntas seguintes sobre o mesmo PDF custam bem menos que a primeira.
+- **Onde funciona:** computador e Vercel (com IA); no GitHub Pages, só o leitor. No claude.ai não há pdf.js: o PDF abre no leitor do navegador e a conversa fica escondida.
+- **Tamanho:** até 25 MB. Acima de uns 2 MB o arquivo não sincroniza pelo Vercel e fica só no aparelho onde foi guardado. PDF só de imagens (escaneado, sem texto) abre no leitor, mas o Claude não consegue lê-lo.
 
 ## Seus dados
 

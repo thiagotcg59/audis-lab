@@ -154,7 +154,7 @@
     let texto = "";
     for (let n = 0; n < 16; n++) {
       if (signal.aborted) throw { code: "cancelled", message: "cancelado", text: texto };
-      const out = await rodada({ turns, tools, modelTier }, signal);
+      const out = await rodada({ turns, tools, modelTier, ...(opts.cache ? { cache: true } : {}) }, signal);
       if (out.text) { texto += (texto ? "\n" : "") + out.text; if (opts.onText) { try { opts.onText({ text: texto, delta: out.text }); } catch {} } }
       const calls = Array.isArray(out.calls) ? out.calls : [];
       if (!calls.length || !ferramentas.length) return { text: texto, truncated: !!out.truncated, modelTierApplied: modelTier };

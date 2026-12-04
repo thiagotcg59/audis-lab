@@ -5103,6 +5103,7 @@ C) Terceira alternativa`,
       "/ciclo": () => (0, Qa.jsx)(__CI, {}),
       "/edital": () => (0, Qa.jsx)(__ED, {}),
       "/assunto": () => (0, Qa.jsx)(__AS, {}),
+      "/pdf": () => (0, Qa.jsx)(__PF, {}),
       "/conquistas": () => (0, Qa.jsx)(__CQ, {}),
       "/adicionar": () => (0, Qa.jsx)(g0, {}),
     };

@@ -152,6 +152,7 @@
           h("div", { className: "mm-btns" }, h(re, { className: "qd-btn", href: "/material" }, "Abrir o Material")),
         ),
         h(__TCCartao, { key: a.id, a }),
+        h(__PFCartao, { key: "pf" + a.id, a }),
         h("section", { className: "as-c" }, h("span", { className: "small-label" }, "ÁUDIO"), h(__OVTempo, { disc: m?.disc || d.n.slice(0, 60) })),
       ),
       copia ? h(__TECopia, { para: { d, a }, onClose: () => setCopia(!1) }) : null,
