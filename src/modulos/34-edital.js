@@ -24,6 +24,7 @@
       caps,
       st: caps ? "t" : m ? "m" : "n",
       est: (an || __ciAn()).est[a.id] || "",
+      me: __meEstadoAssunto(m),
       mudou: !!(caps && !doc.livre && __teFalta(m, doc).length),
     };
   }
@@ -111,6 +112,7 @@
           "span",
           { className: "ed-q-f" },
           h("span", null, info.est ? "✓ estudado · " : "", estado),
+          info.me === "r" || info.me === "e" ? h("span", { className: "me-q " + info.me }, h("i", null), "mapa ", __meRotulo(info.m)) : null,
           blocos ? h("span", { className: "ed-q-b" }, blocos === 1 ? "1 bloco" : `${blocos} blocos`) : null,
         ),
       ),
@@ -127,7 +129,14 @@
       [filtro, setFiltro] = __rdR.useState("todos"),
       discs = ed.discs.map((d, i) => {
         let itens = d.as.map((a) => ({ a, info: __edInfo(a, an), blocos: an.cont[a.id] || 0 }));
-        return { d, i, itens, comT: itens.filter((x) => x.info.st === "t").length, est: itens.filter((x) => x.info.est).length };
+        return {
+          d,
+          i,
+          itens,
+          comT: itens.filter((x) => x.info.st === "t").length,
+          est: itens.filter((x) => x.info.est).length,
+          me: __meConta(itens.map((x) => x.info.me)),
+        };
       }),
       todos = discs.flatMap((x) => x.itens),
       fora = __edFora(ed, an),
@@ -176,6 +185,14 @@
               num(nT, "com teoria escrita"),
               num(nM, "com mapa, sem teoria"),
             ),
+            h(__MEGrafico, {
+              titulo: "MAPAS DO EDITAL",
+              c: __meConta(todos.map((x) => x.info.me)),
+              linhas: discs.map((x) => ({ id: x.d.id, nome: x.d.n, cor: __ciCor(x.i), c: x.me })),
+              base: "assuntos",
+              comSem: !0,
+              dobrar: !0,
+            }),
             fora.length ? h(__EDFora, { L: fora }) : null,
             h(
               "div",
@@ -222,7 +239,7 @@
                   ),
                 )
               : null,
-            vis.map(({ d, i, itens, comT, est, L }) =>
+            vis.map(({ d, i, itens, comT, est, me, L }) =>
               h(
                 "section",
                 { key: d.id, id: "ed-d-" + d.id, className: "ed-disc", style: { "--ci": __ciCor(i) } },
@@ -235,6 +252,7 @@
                     { className: "meta" },
                     d.q ? `${d.q} questões` + (d.peso ? ` · peso ${d.peso}` : "") + " · " : "",
                     itens.length ? `${est} de ${itens.length} estudados · ${comT} com teoria` : "sem assuntos",
+                    me.r + me.e ? ` · mapas: ${me.r + me.e} estudados, ${me.r} revisados` : "",
                   ),
                 ),
                 itens.length

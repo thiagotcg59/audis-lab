@@ -1273,6 +1273,7 @@
               ),
         ),
       ),
+      h(__MEMarcar, { map }),
       h(
         "div",
         { className: "mm-btns mp-acts" },
@@ -1635,6 +1636,7 @@
         " · ",
         s.total,
         " lacunas",
+        __meRotulo(m) ? h("span", { className: "me-tag " + __meEstado(m) }, __meRotulo(m)) : null,
       ),
       h(
         "span",
@@ -1756,6 +1758,7 @@
             ),
           )
         : null,
+      list.length ? h(__MEMapas, { list }) : null,
       due.length
         ? h(
             "section",

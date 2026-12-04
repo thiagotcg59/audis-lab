@@ -60,6 +60,7 @@ src/
     28-material-unico-do-subtema.js
     …
     39-pdf-do-assunto.js  PDFs do assunto: leitor e conversa com o Claude
+    40-mapa-estudado.js   mapa estudado e revisado, e os gráficos de andamento
   90-nucleo-2.js          resto do núcleo: Material, Erros, Professor, Desempenho, Adicionar, rotas
   app.css                 estilos
   index.html              trecho de página publicado no claude.ai
@@ -122,6 +123,10 @@ Na página de cada assunto do edital, o cartão **PDFs do assunto** guarda PDFs 
 - **Conversa:** o Claude lê o texto do PDF (tirado uma vez, quando o PDF é guardado; inteiro até uns 400 mil caracteres, o que cobre um relatório de 99 páginas com 171 questões comentadas) e cita as páginas e as questões ("Nº N no caderno" e código Q… no relatório de estudo); tocar em "pág. N" leva o leitor até ela. Há atalhos prontos (temas que mais caem, pegadinhas, resumo, "me teste"). O pedido liga o cache da API, então as perguntas seguintes sobre o mesmo PDF custam bem menos que a primeira.
 - **Onde funciona:** computador e Vercel (com IA); no GitHub Pages, só o leitor. No claude.ai não há pdf.js: o PDF abre no leitor do navegador e a conversa fica escondida.
 - **Tamanho:** até 25 MB. Acima de uns 2 MB o arquivo não sincroniza pelo Vercel e fica só no aparelho onde foi guardado. PDF só de imagens (escaneado, sem texto) abre no leitor, mas o Claude não consegue lê-lo.
+
+## Mapa estudado e revisado
+
+Na tela de cada mapa, logo abaixo do título, há **Marcar como estudado** e **Marcar revisão de hoje** (tocar de novo no mesmo dia desfaz a revisão). A tela **Mapas** mostra o andamento: quantos mapas estão estudados e revisados, uma barra por disciplina e as últimas 8 semanas. O **Edital** mostra o mesmo por assunto ("Mapas do edital"), no cabeçalho de cada disciplina e em cada quadro ("mapa estudado", "mapa revisado 2×").
 
 ## Seus dados
 
