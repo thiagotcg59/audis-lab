@@ -24,7 +24,7 @@
       caps,
       st: caps ? "t" : m ? "m" : "n",
       est: (an || __ciAn()).est[a.id] || "",
-      me: __meEstadoAssunto(m),
+      me: __meContaMapa(m),
       mudou: !!(caps && !doc.livre && __teFalta(m, doc).length),
     };
   }
@@ -112,7 +112,7 @@
           "span",
           { className: "ed-q-f" },
           h("span", null, info.est ? "✓ estudado · " : "", estado),
-          info.me === "r" || info.me === "e" ? h("span", { className: "me-q " + info.me }, h("i", null), "mapa ", __meRotulo(info.m)) : null,
+          info.me.r + info.me.e ? h("span", { className: "me-q" }, "mapa: ", __meRotulo(info.m)) : null,
           blocos ? h("span", { className: "ed-q-b" }, blocos === 1 ? "1 bloco" : `${blocos} blocos`) : null,
         ),
       ),
@@ -135,7 +135,7 @@
           itens,
           comT: itens.filter((x) => x.info.st === "t").length,
           est: itens.filter((x) => x.info.est).length,
-          me: __meConta(itens.map((x) => x.info.me)),
+          me: __meSoma(itens.map((x) => x.info.me)),
         };
       }),
       todos = discs.flatMap((x) => x.itens),
@@ -187,10 +187,12 @@
             ),
             h(__MEGrafico, {
               titulo: "MAPAS DO EDITAL",
-              c: __meConta(todos.map((x) => x.info.me)),
+              c: __meSoma(todos.map((x) => x.info.me)),
               linhas: discs.map((x) => ({ id: x.d.id, nome: x.d.n, cor: __ciCor(x.i), c: x.me })),
-              base: "assuntos",
-              comSem: !0,
+              nota: (() => {
+                let n = todos.filter((x) => !x.info.me.t).length;
+                return n ? `${n} de ${todos.length} assuntos ainda não têm mapa com páginas.` : "";
+              })(),
               dobrar: !0,
             }),
             fora.length ? h(__EDFora, { L: fora }) : null,
@@ -252,7 +254,7 @@
                     { className: "meta" },
                     d.q ? `${d.q} questões` + (d.peso ? ` · peso ${d.peso}` : "") + " · " : "",
                     itens.length ? `${est} de ${itens.length} estudados · ${comT} com teoria` : "sem assuntos",
-                    me.r + me.e ? ` · mapas: ${me.r + me.e} estudados, ${me.r} revisados` : "",
+                    me.r + me.e ? ` · páginas de mapa: ${me.r + me.e} de ${me.t} estudadas` + (me.r ? `, ${me.r} revisadas` : "") : "",
                   ),
                 ),
                 itens.length

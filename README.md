@@ -60,7 +60,7 @@ src/
     28-material-unico-do-subtema.js
     …
     39-pdf-do-assunto.js  PDFs do assunto: leitor e conversa com o Claude
-    40-mapa-estudado.js   mapa estudado e revisado, e os gráficos de andamento
+    40-mapa-estudado.js   páginas do mapa estudadas e revisadas, e os gráficos
   90-nucleo-2.js          resto do núcleo: Material, Erros, Professor, Desempenho, Adicionar, rotas
   app.css                 estilos
   index.html              trecho de página publicado no claude.ai
@@ -124,9 +124,9 @@ Na página de cada assunto do edital, o cartão **PDFs do assunto** guarda PDFs 
 - **Onde funciona:** computador e Vercel (com IA); no GitHub Pages, só o leitor. No claude.ai não há pdf.js: o PDF abre no leitor do navegador e a conversa fica escondida.
 - **Tamanho:** até 25 MB. Acima de uns 2 MB o arquivo não sincroniza pelo Vercel e fica só no aparelho onde foi guardado. PDF só de imagens (escaneado, sem texto) abre no leitor, mas o Claude não consegue lê-lo.
 
-## Mapa estudado e revisado
+## Páginas do mapa estudadas e revisadas
 
-Na tela de cada mapa, logo abaixo do título, há **Marcar como estudado** e **Marcar revisão de hoje** (tocar de novo no mesmo dia desfaz a revisão). A tela **Mapas** mostra o andamento: quantos mapas estão estudados e revisados, uma barra por disciplina e as últimas 8 semanas. O **Edital** mostra o mesmo por assunto ("Mapas do edital"), no cabeçalho de cada disciplina e em cada quadro ("mapa estudado", "mapa revisado 2×").
+Em cada página de um mapa, logo abaixo dos botões da página, há **Marcar página como estudada** e **Marcar revisão de hoje** (tocar de novo no mesmo dia desfaz a revisão). As abas das páginas ganham um ponto (claro: estudada; escuro: revisada) e o cabeçalho do mapa mostra quantas páginas estão estudadas e revisadas. A tela **Mapas** mostra o andamento das páginas: total, uma barra por disciplina e as últimas 8 semanas. O **Edital** mostra o mesmo para as páginas dos mapas ligados aos assuntos ("Mapas do edital"), no cabeçalho de cada disciplina e em cada quadro.
 
 ## Seus dados
 

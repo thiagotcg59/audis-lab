@@ -10865,7 +10865,7 @@ b.mm-gap.done.p {
    Rampa de um tom só (verde-azulado), do mais feito ao menos feito: revisado #006a73, estudado #14a3a8,
    não estudado #8fd6d0; sem mapa no cinza das linhas. */
 .me-marcar {
-  margin: 4px 0 14px;
+  margin: 0 0 12px;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -10916,38 +10916,49 @@ b.mm-gap.done.p {
   content: "✓";
 }
 .me-tag {
+  display: inline-block;
   margin-left: 8px;
   padding: 1px 7px;
   border-radius: 999px;
+  background: #e6f4f2;
+  color: #0b4a50;
   font-size: 11px;
   font-weight: 700;
-  white-space: nowrap;
-}
-.me-tag.e {
-  background: #14a3a8;
-  color: #0d1f20;
-}
-.me-tag.r {
-  background: #006a73;
-  color: #fff;
 }
 .me-q {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
   flex-basis: 100%;
 }
-.me-q i {
-  width: 9px;
-  height: 9px;
+.me-aba {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-left: 6px;
   border-radius: 50%;
+  vertical-align: 1px;
   box-shadow: 0 0 0 1.5px #fff;
 }
-.me-q.e i {
+.me-aba.e {
   background: #14a3a8;
 }
-.me-q.r i {
+.me-aba.r {
   background: #006a73;
+}
+.me-resumo {
+  margin: 2px 0 12px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+}
+.me-resumo .me-fina {
+  width: min(220px, 100%);
+}
+.me-resumo .meta {
+  font-size: 13px;
+}
+.me-nota {
+  margin: 10px 0 0;
+  font-size: 13px;
 }
 .me-graf {
   margin-top: 24px;
