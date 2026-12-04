@@ -10705,6 +10705,14 @@ b.mm-gap.done.p {
 .pf-abrindo {
   padding: 20px;
 }
+.pf-erro {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.pf-erro p {
+  margin: 0;
+}
 .pf-sem {
   display: flex;
   flex-direction: column;
