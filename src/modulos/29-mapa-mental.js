@@ -1273,7 +1273,7 @@
               ),
         ),
       ),
-      h(__MEMarcar, { map }),
+      h(__MEResumo, { map }),
       h(
         "div",
         { className: "mm-btns mp-acts" },
@@ -1365,6 +1365,7 @@
             "Página ",
             i + 1,
             __mpStore.reading[p.id] ? " ✦" : __mpRead(p) ? "" : " ·",
+            h(__MEAba, { page: p }),
           ),
         ),
         h(
@@ -1467,6 +1468,7 @@
                     ),
               ),
             ),
+            h(__MEMarcar, { map, page }),
             h(__TEPag, { map, page }),
             h(
               "div",
@@ -1636,7 +1638,7 @@
         " · ",
         s.total,
         " lacunas",
-        __meRotulo(m) ? h("span", { className: "me-tag " + __meEstado(m) }, __meRotulo(m)) : null,
+        __meRotulo(m) ? h("span", { className: "me-tag" }, __meRotulo(m)) : null,
       ),
       h(
         "span",
