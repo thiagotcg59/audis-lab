@@ -10663,6 +10663,7 @@ b.mm-gap.done.p {
 }
 .pf-ver {
   position: relative;
+  touch-action: pan-x pan-y; /* a pinça é tratada pelo leitor, que redesenha as páginas nítidas */
   height: calc(100vh - 210px);
   min-height: 420px;
   overflow: auto;
@@ -10680,6 +10681,10 @@ b.mm-gap.done.p {
 }
 .pf-ver.largo .pf-pag {
   margin-left: 0;
+}
+.pf-folhas {
+  width: max-content;
+  min-width: 100%;
 }
 .pf-tela,
 .pf-tela canvas {
@@ -10798,7 +10803,22 @@ b.mm-gap.done.p {
   background: #fff;
   font: 16px/1.4 Arial, sans-serif;
 }
+.pf-larg {
+  margin-top: 10px;
+  text-align: right;
+}
+@media (min-width: 1101px) {
+  .pf-corpo.so-pdf {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pf-corpo.so-pdf .pf-col-chat {
+    display: none;
+  }
+}
 @media (max-width: 1100px) {
+  .pf-larg {
+    display: none;
+  }
   .pf-abas {
     display: flex;
   }

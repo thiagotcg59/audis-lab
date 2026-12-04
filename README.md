@@ -118,8 +118,8 @@ A ponte foi testada contra uma API simulada (formato dos pedidos, rodadas com fe
 
 Na página de cada assunto do edital, o cartão **PDFs do assunto** guarda PDFs (por exemplo, o caderno do TEC impresso em PDF). Cada PDF abre numa tela com o leitor e a conversa com o Claude: lado a lado no computador, em abas "Ler" e "Conversar" no celular.
 
-- **Leitor:** as páginas são desenhadas na resolução da tela (nítidas no celular), com zoom e "ir para a página". Usa o pdf.js, guardado em `vendor/pdfjs/`.
-- **Conversa:** o Claude lê o texto do PDF (tirado uma vez, quando o PDF é guardado) e cita as páginas; tocar em "pág. N" leva o leitor até ela. Há atalhos prontos (temas que mais caem, pegadinhas, resumo, "me teste"). O pedido liga o cache da API, então as perguntas seguintes sobre o mesmo PDF custam bem menos que a primeira.
+- **Leitor:** as páginas são desenhadas na resolução da tela (nítidas no celular), com zoom até 400% (botões ou pinça; no computador, Ctrl + roda do mouse ou pinça do trackpad) e "ir para a página". No computador, "Esconder a conversa" deixa o PDF na largura toda, bom para páginas deitadas. Usa o pdf.js, guardado em `vendor/pdfjs/`.
+- **Conversa:** o Claude lê o texto do PDF (tirado uma vez, quando o PDF é guardado; inteiro até uns 400 mil caracteres, o que cobre um relatório de 99 páginas com 171 questões comentadas) e cita as páginas e as questões ("Nº N no caderno" e código Q… no relatório de estudo); tocar em "pág. N" leva o leitor até ela. Há atalhos prontos (temas que mais caem, pegadinhas, resumo, "me teste"). O pedido liga o cache da API, então as perguntas seguintes sobre o mesmo PDF custam bem menos que a primeira.
 - **Onde funciona:** computador e Vercel (com IA); no GitHub Pages, só o leitor. No claude.ai não há pdf.js: o PDF abre no leitor do navegador e a conversa fica escondida.
 - **Tamanho:** até 25 MB. Acima de uns 2 MB o arquivo não sincroniza pelo Vercel e fica só no aparelho onde foi guardado. PDF só de imagens (escaneado, sem texto) abre no leitor, mas o Claude não consegue lê-lo.
 

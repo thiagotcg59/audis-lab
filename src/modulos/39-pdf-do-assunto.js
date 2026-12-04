@@ -11,7 +11,7 @@
   var __pfStore = { items: {}, ready: !1, loaded: !1, listeners: new Set(), err: "", busy: {}, rerr: {}, txt: {}, add: "" };
   var __pfMaxChat = 30;
   var __pfParte = 180 * 1024; // texto por documento de pdftxt (o limite do banco é 256 KiB)
-  var __pfContexto = 170 * 1024; // texto do PDF mandado ao Claude em cada pergunta
+  var __pfContexto = 400 * 1024; // texto do PDF mandado ao Claude em cada pergunta (uns 110 mil tokens)
   function __pfEmit() {
     __pfStore.listeners.forEach((f) => {
       try {
@@ -139,36 +139,49 @@
     });
     return __pfAberto.p;
   }
+  // Texto de uma página. Segue a ordem do arquivo, que nos PDFs gerados pelo Word é a de leitura, célula por
+  // célula das tabelas (montar pela posição misturaria as colunas). Itens na mesma altura e em sequência viram
+  // uma linha. Marcadores soltos ("12)", "a)", "•"), que alguns PDFs desenham antes do texto, voltam para o
+  // começo da linha a que pertencem.
+  function __pfLinhas(items) {
+    let ls = [];
+    for (let it of items) {
+      if (typeof it.str != "string" || !it.transform) continue;
+      let t = it.str;
+      if (!t.trim()) {
+        it.hasEOL && ls.length && (ls[ls.length - 1].fim = !0);
+        continue;
+      }
+      let x = it.transform[4],
+        y = it.transform[5],
+        alt = Math.abs(it.transform[3]) || it.height || 8,
+        u = ls[ls.length - 1];
+      if (u && !u.fim && Math.abs(u.y - y) <= Math.max(1.5, alt * 0.45) && x >= u.xf - alt * 0.6) {
+        x - u.xf > alt * 0.15 && !/\s$/.test(u.t) && !/^\s/.test(t) && (u.t += " ");
+        u.t += t;
+        u.xf = x + (it.width || 0);
+      } else ls.push((u = { x, y, alt, xf: x + (it.width || 0), t }));
+      it.hasEOL && (u.fim = !0);
+    }
+    let marca = /^\s*(\d{1,4}[.)]|[a-eA-E][.)]|[•●▪◦-])\s*$/;
+    for (let i = 0; i < ls.length; i++) {
+      let m = ls[i];
+      if (!m || !marca.test(m.t)) continue;
+      let j = ls.findIndex((k, n) => n !== i && k && !marca.test(k.t) && Math.abs(k.y - m.y) <= Math.max(1.5, m.alt * 0.45) && k.x > m.x && k.x - m.x < m.alt * 6);
+      j >= 0 && ((ls[j].t = m.t.trim() + " " + ls[j].t), (ls[i] = null));
+    }
+    return ls
+      .filter(Boolean)
+      .map((l) => l.t.replace(/\s+/g, " ").trim())
+      .filter(Boolean)
+      .join("\n");
+  }
   async function __pfTextoDe(doc) {
     let pags = [];
     for (let i = 1; i <= doc.numPages; i++) {
       let pg = await doc.getPage(i),
-        tc = await pg.getTextContent(),
-        linhas = [];
-      // monta as linhas pela posição na página: na ordem do arquivo, o número da questão ("12)") pode vir
-      // separado do enunciado
-      for (let it of tc.items) {
-        if (typeof it.str != "string" || !it.str.trim() || !it.transform) continue;
-        let y = it.transform[5],
-          x = it.transform[4],
-          l = linhas.find((k) => Math.abs(k.y - y) <= Math.max(2, (it.height || 8) * 0.4));
-        l ? l.its.push({ x, t: it.str, w: it.width || 0 }) : linhas.push({ y, its: [{ x, t: it.str, w: it.width || 0 }] });
-      }
-      linhas.sort((a, b) => b.y - a.y);
-      let s = linhas
-        .map((l) => {
-          l.its.sort((a, b) => a.x - b.x);
-          let o = "",
-            fim = null;
-          for (let k of l.its) {
-            o && fim != null && k.x - fim > 1.5 && !/\s$/.test(o) && !/^\s/.test(k.t) && (o += " ");
-            o += k.t;
-            fim = k.x + k.w;
-          }
-          return o.replace(/\s+/g, " ").trim();
-        })
-        .join("\n");
-      pags.push(s.trim());
+        tc = await pg.getTextContent();
+      pags.push(__pfLinhas(tc.items));
       pg.cleanup();
     }
     return pags;
@@ -287,7 +300,7 @@
     let qn = /quest[aã]o\s*(\d{1,4})/gi;
     while ((m = qn.exec(pergunta))) {
       let n = m[1],
-        rx = new RegExp("(^|\\n)\\s*" + n + "\\)\\s");
+        rx = new RegExp("(^|\\n)\\s*" + n + "\\)\\s|N[º°o]\\s*" + n + "\\s+no caderno", "i");
       pags.forEach((t, i) => rx.test(t) && (cit.add(i), cit.add(i + 1)));
     }
     let pal = [...new Set(q.split(/[^a-z0-9]+/).filter((w) => w.length > 3))],
@@ -331,10 +344,10 @@
           .find((y) => y.x.id === p.aid),
         doc =
           `Você ajuda um aluno de concurso público a estudar um PDF que ele guardou no assunto "${a ? __edNome(a.x.t) : ""}"${a ? ` (${a.d.n})` : ""}. ` +
-          `Em geral é um caderno de questões do TEC Concursos: cada questão tem banca, órgão, ano, assunto, enunciado, alternativas e "Gabarito: X".\n` +
+          `Em geral é um de dois tipos: (1) um caderno de questões do TEC Concursos, em que cada questão tem banca, órgão, ano, assunto, enunciado numerado ("12)"), alternativas e "Gabarito: X"; ou (2) um relatório de estudo do próprio aluno, com tabelas por banca e sub-tema em que cada questão tem banca, ano, código (Q…), "Nº N no caderno", nível, peso de incidência, enunciado com gabarito, "O que eu deveria saber" e alternativas comentadas (✓ certa, ✗ errada). No relatório, "Nx" ao lado de um conceito (por exemplo 12x) é quantas vezes ele cai no caderno, e as primeiras páginas trazem o mapa de sub-temas e de incidência. O texto foi tirado do PDF: nas tabelas, cada célula vem em sequência e as cores do marca-texto não aparecem.\n` +
           `Regras da conversa:\n` +
           `- Responda em português do Brasil, direto e didático, em até 350 palavras, a não ser que o aluno peça algo mais longo (um resumo, uma lista).\n` +
-          `- Baseie-se no PDF. Quando usar o que está nele, cite a página como (pág. N) e a questão como "questão N". Quando completar com conhecimento seu (lei, norma, doutrina), deixe claro que não está no PDF.\n` +
+          `- Baseie-se no PDF. Quando usar o que está nele, cite a página como (pág. N) e a questão como "questão N" (no relatório, N é o "Nº N no caderno"; cite também o código Q… quando houver). Quando completar com conhecimento seu (lei, norma, doutrina), deixe claro que não está no PDF.\n` +
           `- Ao comentar uma questão, diga o gabarito do PDF e explique por que a certa está certa e por que cada errada está errada.\n` +
           `- Se a resposta não estiver no PDF${parcial ? " (ou nas páginas abaixo, que são só parte dele)" : ""}, diga isso.\n` +
           `- Use parágrafos curtos e, quando ajudar, listas com "- ". Pode usar **negrito** em termos-chave. Sem títulos com #.\n` +
@@ -481,6 +494,8 @@
   function __PFLeitor({ p, ir }) {
     let h = __rdR.createElement,
       raiz = __rdR.useRef(null),
+      folhas = __rdR.useRef(null),
+      zRef = __rdR.useRef(1),
       pags = __rdR.useRef({}),
       [st, setSt] = __rdR.useState({ fase: "abrindo" }),
       [w, setW] = __rdR.useState(0),
@@ -512,6 +527,79 @@
       o ? o.observe(c) : window.addEventListener("resize", medir);
       return () => (o ? o.disconnect() : window.removeEventListener("resize", medir));
     }, [st.fase]);
+    zRef.current = zoom;
+    // Pinça no celular e pinça do trackpad (Ctrl + roda) no computador: durante o gesto a página só é
+    // esticada (rápido, um pouco borrada); ao soltar, o zoom muda e as páginas são desenhadas de novo, nítidas.
+    __rdR.useEffect(() => {
+      let c = raiz.current;
+      if (!c || st.fase !== "pronto") return;
+      let g = null,
+        espera = 0,
+        dist = (t) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY),
+        comecar = (mx, my) => {
+          let f = folhas.current;
+          g = { z0: zRef.current, f: 1, mx, my, cx: c.scrollLeft + mx - (f ? f.offsetLeft : 0), cy: c.scrollTop + my - (f ? f.offsetTop : 0) };
+          f && (f.style.transformOrigin = g.cx + "px " + g.cy + "px");
+        },
+        esticar = (fat) => {
+          g.f = Math.min(4, Math.max(0.5, g.z0 * fat)) / g.z0;
+          folhas.current && (folhas.current.style.transform = "scale(" + g.f + ")");
+        },
+        soltar = () => {
+          if (!g) return;
+          let { f, z0, cx, cy, mx, my } = g,
+            fl = folhas.current;
+          g = null;
+          fl && (fl.style.transform = "");
+          if (Math.abs(f - 1) < 0.03) return;
+          setZoom(Math.round(z0 * f * 100) / 100);
+          requestAnimationFrame(() => {
+            c.scrollLeft = cx * f + (fl ? fl.offsetLeft : 0) - mx;
+            c.scrollTop = cy * f + (fl ? fl.offsetTop : 0) - my;
+          });
+        },
+        ini = (e) => {
+          if (e.touches.length !== 2) return;
+          let r = c.getBoundingClientRect(),
+            [a, b] = e.touches;
+          comecar((a.clientX + b.clientX) / 2 - r.left, (a.clientY + b.clientY) / 2 - r.top);
+          g.d0 = dist(e.touches) || 1;
+        },
+        mov = (e) => {
+          if (!g || !g.d0 || e.touches.length !== 2) return;
+          e.preventDefault();
+          esticar(dist(e.touches) / g.d0);
+        },
+        fim = (e) => {
+          e.touches.length < 2 && soltar();
+        },
+        roda = (e) => {
+          if (!e.ctrlKey) return;
+          e.preventDefault();
+          if (!g) {
+            let r = c.getBoundingClientRect();
+            comecar(e.clientX - r.left, e.clientY - r.top);
+            g.acc = 1;
+          }
+          g.acc *= Math.exp(-Math.max(-60, Math.min(60, e.deltaY)) * 0.004); // roda do mouse ~ 20% por clique; trackpad, suave
+          esticar(g.acc);
+          clearTimeout(espera);
+          espera = setTimeout(soltar, 180);
+        };
+      c.addEventListener("touchstart", ini, { passive: !0 });
+      c.addEventListener("touchmove", mov, { passive: !1 });
+      c.addEventListener("touchend", fim);
+      c.addEventListener("touchcancel", fim);
+      c.addEventListener("wheel", roda, { passive: !1 });
+      return () => {
+        clearTimeout(espera);
+        c.removeEventListener("touchstart", ini);
+        c.removeEventListener("touchmove", mov);
+        c.removeEventListener("touchend", fim);
+        c.removeEventListener("touchcancel", fim);
+        c.removeEventListener("wheel", roda);
+      };
+    }, [st.fase]);
     let irPara = (n) => {
       let el = pags.current[n],
         c = raiz.current;
@@ -531,7 +619,7 @@
     let mudaZoom = (f) => {
       let c = raiz.current,
         rel = c ? (c.scrollTop + c.clientHeight / 2) / Math.max(1, c.scrollHeight) : 0,
-        z = Math.min(3, Math.max(0.5, Math.round(zoom * f * 100) / 100));
+        z = Math.min(4, Math.max(0.5, Math.round(zoom * f * 100) / 100));
       setZoom(z);
       requestAnimationFrame(() => c && (c.scrollTop = rel * c.scrollHeight - c.clientHeight / 2));
     };
@@ -552,7 +640,7 @@
         { className: "pf-barra" },
         h("button", { type: "button", className: "qd-btn sq", onClick: () => mudaZoom(1 / 1.25), disabled: zoom <= 0.5, "aria-label": "Diminuir" }, "−"),
         h("span", { className: "pf-zoom" }, Math.round(zoom * 100) + "%"),
-        h("button", { type: "button", className: "qd-btn sq", onClick: () => mudaZoom(1.25), disabled: zoom >= 3, "aria-label": "Aumentar" }, "+"),
+        h("button", { type: "button", className: "qd-btn sq", onClick: () => mudaZoom(1.25), disabled: zoom >= 4, "aria-label": "Aumentar" }, "+"),
         zoom !== 1 ? h("button", { type: "button", className: "qd-btn", onClick: () => mudaZoom(1 / zoom) }, "Ajustar") : null,
         h(
           "form",
@@ -581,8 +669,12 @@
         "div",
         { ref: raiz, className: "pf-ver" + (zoom > 1 ? " largo" : ""), onScroll: rolar },
         st.fase === "pronto" && w
-          ? Array.from({ length: st.n }, (_, i) =>
-              h(__PFPag, { key: i + 1, doc: st.doc, n: i + 1, w, zoom, ar0: st.ar, raiz, setRef: (n, x) => (pags.current[n] = x) }),
+          ? h(
+              "div",
+              { ref: folhas, className: "pf-folhas" },
+              Array.from({ length: st.n }, (_, i) =>
+                h(__PFPag, { key: i + 1, doc: st.doc, n: i + 1, w, zoom, ar0: st.ar, raiz, setRef: (n, x) => (pags.current[n] = x) }),
+              ),
             )
           : h("p", { className: "pf-meta pf-abrindo" }, "Abrindo o PDF…"),
       ),
@@ -732,6 +824,7 @@
       d = ed.discs.find((x) => x.as.some((y) => y.id === aid)),
       a = d?.as.find((x) => x.id === aid),
       [aba, setAba] = __rdR.useState("ler"),
+      [soPdf, setSoPdf] = __rdR.useState(() => __rdLS("audis:pf-so") === "1"),
       [ir, setIr] = __rdR.useState(null),
       voltar = h(re, { className: "text-link mp-back", href: "/assunto?a=" + encodeURIComponent(aid) }, "‹ ", a ? __edNome(a.t) : "Assunto");
     if (!p)
@@ -777,7 +870,16 @@
       ),
       h(
         "div",
-        { className: "pf-corpo aba-" + aba },
+        { className: "pf-larg" },
+        h(
+          "button",
+          { type: "button", className: "text-link", onClick: () => (__rdSS("audis:pf-so", soPdf ? "0" : "1"), setSoPdf(!soPdf)) },
+          soPdf ? "Mostrar a conversa ao lado" : "Esconder a conversa (PDF na largura toda)",
+        ),
+      ),
+      h(
+        "div",
+        { className: "pf-corpo aba-" + aba + (soPdf ? " so-pdf" : "") },
         h("div", { className: "pf-col-ler" }, h(__PFLeitor, { p, ir })),
         h("div", { className: "pf-col-chat" }, h(__PFConversa, { p, irPag })),
       ),
