@@ -25,5 +25,6 @@ fs.copyFileSync(path.join(raiz, 'dev/sinc-pagina.js'), path.join(site, 'sinc-pag
 fs.copyFileSync(path.join(raiz, 'sinc/motor.cjs'), path.join(site, 'sinc-motor.js')); // o mesmo motor do computador
 for (const f of ['index.html', 'dados.html', 'sw.js', 'armazem.js', 'sinc-aparelho.js', 'manifest.webmanifest']) fs.copyFileSync(path.join(raiz, 'pages', f), path.join(site, f));
 fs.cpSync(path.join(raiz, 'pages/icones'), path.join(site, 'icones'), { recursive: true });
+fs.cpSync(path.join(raiz, 'vendor/pdfjs'), path.join(site, 'vendor/pdfjs'), { recursive: true }); // leitor dos PDFs (módulo 39)
 fs.writeFileSync(path.join(site, '.nojekyll'), '');
 console.log(`site/ pronto: app.js ${(Buffer.byteLength(js) / 1024).toFixed(0)} KB`);

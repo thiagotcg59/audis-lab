@@ -64,7 +64,7 @@ function erroDe(e) {
 
 // Uma rodada: devolve o texto e, se o modelo pediu ferramentas, as chamadas ("calls").
 // O navegador executa as ferramentas e manda os resultados na rodada seguinte.
-export async function pedirClaude({ turns, tools, modelTier } = {}, { signal } = {}) {
+export async function pedirClaude({ turns, tools, modelTier, cache } = {}, { signal } = {}) {
   if (!iaConfigurada()) throw { status: 503, code: 'unavailable', message: 'ANTHROPIC_API_KEY não está configurada.' };
   if (!Array.isArray(turns) || !turns.length) throw { status: 400, code: 'invalid_request', message: 'entrada vazia' };
   const nivel = NIVEIS[modelTier] || NIVEIS.default;
@@ -77,6 +77,9 @@ export async function pedirClaude({ turns, tools, modelTier } = {}, { signal } =
     // As ferramentas são executadas no navegador, que valida a entrada antes de usar.
     ...(Array.isArray(tools) && tools.length ? { tools: tools.map(t => ({ name: t.name, description: t.description || '', input_schema: t.inputSchema || { type: 'object', properties: {} } })) } : {}),
     ...(comFallback ? { betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default' } : {}),
+    // cache: o app manda o mesmo texto longo em vários pedidos (conversa sobre um PDF). O cache automático
+    // guarda o começo do pedido e cobra só uma fração dele nas perguntas seguintes.
+    ...(cache ? { cache_control: { type: 'ephemeral' } } : {}),
   };
   let msg;
   try {
