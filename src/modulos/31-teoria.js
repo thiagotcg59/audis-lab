@@ -1011,7 +1011,7 @@
   }
 
   // --- copiar capítulos para a teoria de outro assunto ---
-  // A cópia leva os parágrafos sem mudar uma letra. O áudio da ElevenLabs guardado no aparelho é achado pelo
+  // A cópia leva os parágrafos sem mudar uma letra. O áudio da voz paga guardado no aparelho é achado pelo
   // texto e pela voz (módulo 35), então os parágrafos copiados tocam no destino sem pedido novo.
   // A teoria de destino fica `livre`: os capítulos copiados não vêm dos ramos do mapa dela (`rids` vazio), e
   // os subtemas do Material do capítulo de origem seguem em `auto`, para "O que já caiu" continuar aparecendo.
@@ -1116,7 +1116,7 @@
         h(
           "p",
           { className: "meta" },
-          "Ao ouvir neste aparelho, os parágrafos copiados usam o áudio que já foi gravado: nada é pedido de novo à ElevenLabs. Só a frase curta com o número e o título do capítulo é gravada outra vez quando o número muda.",
+          "Ao ouvir neste aparelho, os parágrafos copiados usam o áudio que já foi gravado: nada é pedido de novo à voz paga (ElevenLabs ou Google). Só a frase curta com o número e o título do capítulo é gravada outra vez quando o número muda.",
         ),
         h(
           "div",

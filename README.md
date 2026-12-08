@@ -100,16 +100,40 @@ Para gastar menos, troque o nível padrão para `claude-sonnet-5-5` (variáveis 
 
 No GitHub Pages não há servidor, então lá a IA não funciona.
 
-### Voz da ElevenLabs para ouvir a Teoria
+### Vozes da ElevenLabs e do Google para ouvir a Teoria
 
-"Ouvir a teoria" usa a voz do aparelho, de graça. Para ler com uma voz da ElevenLabs (paga por caractere, com conta e chave suas em https://elevenlabs.io), o servidor precisa de duas variáveis:
+"Ouvir a teoria" usa a voz do aparelho, de graça. Há duas vozes melhores, e cada uma liga sozinha quando o servidor tem as variáveis dela. Com as duas ligadas, o campo "Voz" do leitor oferece as duas (e a do aparelho); a escolha fica guardada no aparelho.
+
+**ElevenLabs** (paga por caractere, com conta e chave suas em https://elevenlabs.io):
 
 - `ELEVENLABS_API_KEY`: a chave (no site da ElevenLabs, Developers › API Keys).
 - `ELEVENLABS_VOICE_ID`: o id da voz escolhida (em Voices, no menu da voz, "Copy voice ID").
 
-**No computador:** ponha as duas no `.env` e reinicie `npm run dev`. **No Vercel:** crie as duas em Settings › Environment Variables, junto com `AUDIS_SENHA` (a mesma senha da IA; não precisa ter a chave do Claude), faça um novo deploy e, no app, digite a senha em "Dados neste aparelho". No leitor, o campo "Voz" passa a oferecer "ElevenLabs"; dá para voltar à voz do aparelho ali mesmo. No GitHub Pages e no claude.ai só existe a voz do aparelho.
+**Google Cloud Text-to-Speech** (cota grátis todo mês, depois paga por caractere):
 
-O app pede o áudio de um parágrafo por vez (o seguinte só é pedido quando o atual está acabando) e guarda cada um no navegador do aparelho: ouvir de novo o mesmo texto, com a mesma voz e o mesmo modelo, não gasta nada; o leitor mostra quantos caracteres novos foram pedidos na leitura. O que fica guardado vale só para aquele aparelho e some se os dados do site forem limpos; se o texto de um parágrafo mudar, só ele é pedido de novo. A ponte (`ia/voz.mjs`) foi testada contra uma ElevenLabs simulada; o primeiro uso com a sua chave é o teste real.
+- `GOOGLE_TTS_API_KEY`: uma chave de API do Google Cloud.
+- `GOOGLE_TTS_VOICE` (opcional): o nome da voz. O padrão é `pt-BR-Wavenet-B`.
+
+Cota grátis por mês e preço depois dela (estimativa de 900 caracteres por minuto de leitura; dólar a R$ 5, sem IOF):
+
+| Tipo (exemplo de `GOOGLE_TTS_VOICE`) | Grátis por mês | Depois da cota |
+|---|---|---|
+| WaveNet (`pt-BR-Wavenet-A` a `E`) | 4 milhões de caracteres, cerca de 74 h | US$ 4 por milhão, cerca de R$ 1,10 por hora |
+| Standard (`pt-BR-Standard-A` a `E`) | 4 milhões, cerca de 74 h | US$ 4 por milhão (soa pior que a WaveNet) |
+| Neural2 (`pt-BR-Neural2-A` a `C`) | 1 milhão, cerca de 18 h | US$ 16 por milhão, cerca de R$ 4,30 por hora |
+| Chirp 3 HD (`pt-BR-Chirp3-HD-Kore`, `pt-BR-Chirp3-HD-Charon`…) | 1 milhão, cerca de 18 h | US$ 30 por milhão, cerca de R$ 8 por hora |
+
+A WaveNet é a que vale mais a pena para estudar. As vozes do Gemini também passam por aqui (`GOOGLE_TTS_MODEL` com o nome do modelo e `GOOGLE_TTS_VOICE` com o nome da voz, como no console do Google), mas não têm cota grátis.
+
+Para criar a chave: em https://console.cloud.google.com, crie um projeto, cadastre um cartão em Faturamento (o Google exige; o que passar da cota grátis é cobrado nele automaticamente), ative a "Cloud Text-to-Speech API" em APIs e serviços › Biblioteca e crie a chave em APIs e serviços › Credenciais › Criar credenciais › Chave de API. Vale restringir a chave a essa API ("Restringir chave"). Se quiser um aviso de gasto, crie um orçamento em Faturamento › Orçamentos e alertas.
+
+**No computador:** ponha as variáveis no `.env` e reinicie `npm run dev`. **No Vercel:** crie-as em Settings › Environment Variables, junto com `AUDIS_SENHA` (a mesma senha da IA; não precisa ter a chave do Claude), faça um novo deploy e, no app, digite a senha em "Dados neste aparelho". No GitHub Pages e no claude.ai só existe a voz do aparelho.
+
+O app pede o áudio de um parágrafo por vez (o seguinte só é pedido quando o atual está acabando) e guarda cada um no navegador do aparelho: ouvir de novo o mesmo texto, com a mesma voz e o mesmo modelo, não gasta nada; o leitor mostra quantos caracteres novos foram pedidos na leitura. O que fica guardado vale só para aquele aparelho e some se os dados do site forem limpos; se o texto de um parágrafo mudar, só ele é pedido de novo.
+
+O leitor também mostra quanto foi pedido no mês, somando os aparelhos (fica no banco, em `ouvir/gasto`). Com a voz do Google, mostra quanto resta da cota grátis daquele tipo e avisa quando ela passou. Essa conta é só do que o Audis pediu: se a mesma conta do Google usar a voz em outro lugar, o painel de Faturamento do Google é que vale.
+
+As pontes (`ia/voz.mjs`) foram testadas contra uma ElevenLabs e um Google simulados; o primeiro uso com as suas chaves é o teste real.
 
 Sem chave, o app funciona normalmente e esconde o que depende de IA.
 
@@ -171,7 +195,7 @@ Este repositório (`audis-lab`) é público, por isso os dados **não** ficam ne
 - **Aparelho novo:** abra o endereço, digite a senha em "Dados neste aparelho" e ele recebe tudo.
 - **Carregar um pacote** em "Dados neste aparelho" troca o banco do aparelho; a sincronização então pergunta qual cópia vale (a do aparelho ou a da nuvem).
 
-O que **não** sincroniza: o artefato do claude.ai (lá a página não acessa a internet), o endereço do GitHub Pages (não tem servidor para guardar o token) e as preferências de tela de cada navegador (filtros, sessão de flashcards do dia, áudio da ElevenLabs já ouvido).
+O que **não** sincroniza: o artefato do claude.ai (lá a página não acessa a internet), o endereço do GitHub Pages (não tem servidor para guardar o token) e as preferências de tela de cada navegador (filtros, sessão de flashcards do dia, áudio da ElevenLabs e do Google já ouvido).
 
 Limites: uma imagem acima de uns 2 MB não passa pelo Vercel e fica só no aparelho (a tela avisa). A ponte foi testada contra um GitHub simulado (`npm run test:sinc` e `npm run test:sinc-telas`); o primeiro uso com o seu token é o teste real.
 

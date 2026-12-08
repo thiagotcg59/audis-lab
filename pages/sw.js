@@ -20,20 +20,20 @@ const caminhoOk = (p, par) => { const s = String(p || "").split("/"); return s.l
 const TIPOS = ["image/png", "image/jpeg", "image/webp", "image/gif", "image/svg+xml", "application/pdf", "video/mp4", "video/webm", "text/plain", "text/csv", "text/markdown", "application/json"];
 const API = caminho => new URL("api/" + caminho, self.registration.scope).href;
 // A IA aparece no app quando o endereço tem api/ configurada e este aparelho tem a senha guardada.
-// O mesmo vale para a voz da ElevenLabs (api/voz).
+// O mesmo vale para as vozes da ElevenLabs e do Google (api/voz).
 async function iaDisponivel() {
   try {
-    if (!(await A.lerAjuste("senha-ia"))) return { ia: false, voz: false };
+    if (!(await A.lerAjuste("senha-ia"))) return { ia: false, voz: false, vozes: [] };
     const r = await fetch(API("config"), { cache: "no-store" });
     const c = r.ok ? await r.json() : {};
-    return { ia: c.ia === true, voz: c.voz === true, vozChave: c.vozChave || null };
-  } catch { return { ia: false, voz: false }; }
+    return { ia: c.ia === true, voz: c.voz === true, vozChave: c.vozChave || null, vozes: Array.isArray(c.vozes) ? c.vozes : [] };
+  } catch { return { ia: false, voz: false, vozes: [] }; }
 }
 const novoId = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, "0")).join("");
 
 async function atender(req, url) {
   const p = url.pathname, m = req.method;
-  if (m === "GET" && p === "/__config") { const { ia, voz, vozChave } = await iaDisponivel(); return json(200, { sample: ia, images: ia, ia: ia ? "anthropic" : null, modelos: null, voz, vozChave: vozChave || null }); }
+  if (m === "GET" && p === "/__config") { const { ia, voz, vozChave, vozes } = await iaDisponivel(); return json(200, { sample: ia, images: ia, ia: ia ? "anthropic" : null, modelos: null, voz, vozChave: vozChave || null, vozes }); }
   if (m === "GET" && p === "/__sinc") return json(200, await S.estado());
   if (m === "POST" && p === "/__sinc/agora") { const c = await req.json().catch(() => ({})); return json(200, await S.agora(c && (c.modo === "enviar" || c.modo === "receber") ? c.modo : undefined)); }
   if (m === "GET" && p === "/__db") {

@@ -4,19 +4,22 @@
   // para destacar o trecho na tela e para voltar/avançar. Pausar cancela a fala e guarda a posição
   // (o "pause" do navegador não funciona no Android).
   // Com a tela bloqueada a leitura continua: veja __ovVivo (silêncio que mantém a página viva) e __ovSessao.
-  // Onde o servidor tem a chave da ElevenLabs (computador com .env, ou Vercel com a senha neste aparelho),
-  // a leitura pode usar a voz dela: o app pede o áudio de um parágrafo de cada vez em /__voz (ia/voz.mjs)
-  // e toca num <audio>. É pago por caractere; por isso o áudio de cada parágrafo fica guardado neste aparelho
-  // (Cache API do navegador, "audis-voz-v1"): ouvir de novo o mesmo texto com a mesma voz não gasta nada.
-  // Se o pedido falhar, a leitura segue com a voz do aparelho.
+  // Vozes pagas: onde o servidor tem a chave da ElevenLabs ("el") ou do Google Cloud ("gg") (computador com .env,
+  // ou Vercel com a senha neste aparelho), /__config lista as vozes em "vozes" e a leitura pode usar uma delas:
+  // o app pede o áudio de um parágrafo de cada vez em /__voz (ia/voz.mjs), dizendo a fonte, e toca num <audio>.
+  // As duas cobram por caractere (o Google só depois da cota grátis do mês); por isso o áudio de cada parágrafo fica
+  // guardado neste aparelho (Cache API do navegador, "audis-voz-v1"), com a voz na chave: ouvir de novo o mesmo
+  // texto com a mesma voz não gasta nada. Se o pedido falhar, a leitura segue com a voz do aparelho.
   // No claude.ai não há /__voz (a página não acessa a internet): lá só existe a voz do aparelho.
-  // O tempo ouvido por dia e por matéria fica na coleção "ouvir" do banco (veja __ovT, logo abaixo).
-  // Preferências no aparelho: audis:ov { v: velocidade, voz: nome da voz, fonte: "el" | "ap" }.
+  // O tempo ouvido por dia e por matéria fica na coleção "ouvir" do banco (veja __ovT, logo abaixo), e os
+  // caracteres pedidos às vozes pagas em cada mês também (veja __ovG).
+  // Preferências no aparelho: audis:ov { v: velocidade, voz: nome da voz, fonte: "el" | "gg" | "ap" }.
   var __ovS = { on: !1, play: !1, tit: "", pars: [], fila: [], i: 0, gen: 0, dorme: 0, dormeMin: 0, tm: 0, err: "", fim: !1, listeners: new Set() };
   var __ovLSK = "audis:ov",
     __ovVels = [0.8, 1, 1.25, 1.5, 1.75, 2],
     __ovSonos = [0, 15, 30, 60];
-  var __ovSrv = { ok: null, p: null, chave: "", cache: new Map() };
+  // fontes: as vozes pagas ligadas no servidor, [{ id: "el" | "gg", nome, chave, tipo?, gratis? }]
+  var __ovSrv = { ok: null, p: null, fontes: [], cache: new Map() };
   var __ovGuarda = "audis-voz-v1",
     __ovGuardaMax = 1500;
   var __ovMudo = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=";
@@ -27,6 +30,96 @@
   // matéria em cada dia (o tempo só cresce), para um aparelho não apagar o que o outro contou.
   var __ovT = { dias: {}, ready: !1, sujo: !1, ult: 0 };
   var __ovTLSK = "audis:ov-tempo";
+  // Caracteres pedidos às vozes pagas em cada mês (o Google dá uma cota grátis por mês, por tipo de voz).
+  // Documento "ouvir/gasto": { meses: { "AAAA-MM": { "<aparelho>": { "el" | "gg:<tipo>": caracteres } } } }
+  // (últimos 3 meses). Cada aparelho só soma na sua parte; ao receber o banco vale o maior valor de cada parte,
+  // e o total do mês é a soma dos aparelhos. Conta só o que este app pediu, não o que a conta do Google gastou fora.
+  var __ovG = { meses: {}, tm: 0 };
+  var __ovGLSK = "audis:ov-gasto";
+  function __ovGJunta(m) {
+    if (!m || typeof m != "object") return;
+    for (let [mes, aps] of Object.entries(m)) {
+      if (!/^\d{4}-\d\d$/.test(mes) || !aps || typeof aps != "object") continue;
+      let o = (__ovG.meses[mes] ||= {});
+      for (let [ap, ks] of Object.entries(aps)) {
+        if (!ks || typeof ks != "object") continue;
+        let a = (o[ap] ||= {});
+        for (let [k, v] of Object.entries(ks)) typeof v == "number" && v > (a[k] || 0) && (a[k] = v);
+      }
+    }
+  }
+  function __ovGAparelho() {
+    let id = __rdLS("audis:ov-aparelho", "");
+    if (!/^[a-z0-9]{6,20}$/.test(id)) {
+      id = Math.random().toString(36).slice(2, 12) || "aparelho";
+      try {
+        __rdSS("audis:ov-aparelho", id);
+      } catch {}
+    }
+    return id;
+  }
+  // de que conta sai o gasto: "el", ou "gg:<tipo>" (cada tipo de voz do Google tem a sua cota)
+  function __ovGConta(fid) {
+    let f = __ovFonte(fid);
+    return f?.id === "gg" ? "gg:" + (f.tipo || "outra") : "el";
+  }
+  function __ovGSoma(fid, n) {
+    let mes = ot(new Date()).slice(0, 7),
+      a = ((__ovG.meses[mes] ||= {})[__ovGAparelho()] ||= {}),
+      k = __ovGConta(fid);
+    a[k] = (a[k] || 0) + n;
+    __ovG.meses = Object.fromEntries(
+      Object.entries(__ovG.meses)
+        .sort((x, y) => (x[0] < y[0] ? 1 : -1))
+        .slice(0, 3),
+    );
+    try {
+      __rdSS(__ovGLSK, JSON.stringify(__ovG.meses));
+    } catch {}
+    // grava no banco alguns segundos depois do último pedido (um parágrafo puxa o seguinte logo em seguida)
+    clearTimeout(__ovG.tm);
+    __ovG.tm = setTimeout(() => {
+      let meses = __ovG.meses;
+      __qdQueue("ov:gasto", async () => {
+        try {
+          let db = await ka("db");
+          db && (await db.doc("ouvir/gasto").set({ meses, up: __qdNow() }));
+        } catch {}
+      });
+    }, 4e3);
+  }
+  // caracteres pedidos neste mês, somando os aparelhos
+  function __ovGMes(fid) {
+    let k = __ovGConta(fid),
+      t = 0;
+    for (let a of Object.values(__ovG.meses[ot(new Date()).slice(0, 7)] || {})) t += a[k] || 0;
+    return t;
+  }
+  function __ovNum(n) {
+    if (n < 1e3) return String(Math.round(n));
+    if (n < 1e6) return Math.round(n / 1e3) + " mil";
+    let m = Math.round(n / 1e5) / 10;
+    return m.toLocaleString("pt-BR") + (m < 2 ? " milhão" : " milhões");
+  }
+  // horas de leitura que cabem em n caracteres (cerca de 900 caracteres por minuto em ritmo normal)
+  function __ovCar(n) {
+    return __ovNum(n) + (n >= 1e6 ? " de caracteres" : " caracteres");
+  }
+  function __ovHoras(n) {
+    let h = n / 54e3;
+    return h < 1 ? Math.round(h * 60) + " min" : Math.round(h) + " h";
+  }
+  // linha do leitor com o gasto do mês da voz paga em uso
+  function __ovGLinha(fid) {
+    let f = __ovFonte(fid);
+    if (!f) return "";
+    let n = __ovGMes(fid);
+    if (f.id !== "gg" || f.gratis == null) return `${f.nome} neste mês: ${__ovCar(n)} pedidos por este app.`;
+    if (!f.gratis) return `${f.nome} neste mês: ${__ovCar(n)}. Esta voz não tem cota grátis: tudo é cobrado.`;
+    return n <= f.gratis
+      ? `${f.nome} neste mês: ${__ovNum(n)} de ${__ovCar(f.gratis)} grátis (sobra cerca de ${__ovHoras(f.gratis - n)} de leitura).`
+      : `${f.nome} neste mês: ${__ovCar(n)}. Passou da cota grátis de ${__ovNum(f.gratis)}: o excedente é cobrado no cartão.`;
+  }
   function __ovTJunta(d) {
     if (!d || typeof d != "object") return;
     for (let [dia, ms] of Object.entries(d)) {
@@ -41,6 +134,9 @@
     try {
       __ovTJunta(JSON.parse(__rdLS(__ovTLSK, "null")));
     } catch {}
+    try {
+      __ovGJunta(JSON.parse(__rdLS(__ovGLSK, "null")));
+    } catch {}
     (async () => {
       let db = await ka("db");
       if (!db) return;
@@ -49,7 +145,8 @@
           .limit(5)
           .onSnapshot(
             (snap) => {
-              for (let d of snap.docs) d.exists && d.id === "tempo" && __ovTJunta(d.data()?.dias);
+              for (let d of snap.docs)
+                d.exists && (d.id === "tempo" ? __ovTJunta(d.data()?.dias) : d.id === "gasto" && __ovGJunta(d.data()?.meses));
               __ovEmit();
             },
             () => {},
@@ -278,38 +375,54 @@
   function __ovOk() {
     return __ovAp() || !!__ovSrv.ok;
   }
-  // pergunta uma vez ao servidor se há voz da ElevenLabs
+  // pergunta uma vez ao servidor quais vozes pagas existem
   function __ovSrvInit() {
     __ovSrv.p ||= fetch("/__config")
       .then((r) => r.json())
       .then((c) => {
-        __ovSrv.chave = String(c?.vozChave || "");
-        __ovSrv.ok = c?.voz === !0;
+        let fs = Array.isArray(c?.vozes)
+          ? c.vozes.filter((f) => (f?.id === "el" || f?.id === "gg") && typeof f.chave == "string")
+          : [];
+        // servidor ou service worker de antes do Google: só dizia se havia a ElevenLabs
+        if (!Array.isArray(c?.vozes) && c?.voz === !0) fs = [{ id: "el", nome: "ElevenLabs", chave: String(c.vozChave || "") }];
+        __ovSrv.fontes = fs.map((f) => ({ ...f, nome: String(f.nome || (f.id === "gg" ? "Google" : "ElevenLabs")) }));
+        __ovSrv.ok = fs.length > 0;
       })
       .catch(() => (__ovSrv.ok = !1))
       .then(__ovEmit);
   }
+  function __ovFonte(id) {
+    return __ovSrv.fontes.find((f) => f.id === id) || null;
+  }
+  // a voz paga em uso ("el" ou "gg"), ou "" para a voz do aparelho
   function __ovUsaEl() {
-    return !!__ovSrv.ok && !__ovS.semEl && (__ovCfg().fonte !== "ap" || !__ovAp());
+    let fs = __ovSrv.fontes,
+      c = __ovCfg().fonte;
+    if (!__ovSrv.ok || !fs.length || __ovS.semEl || (c === "ap" && __ovAp())) return "";
+    return (__ovFonte(c) || fs[0]).id;
+  }
+  function __ovNomeEl(fid = __ovS.el) {
+    return __ovFonte(fid)?.nome || "voz paga";
   }
   function __ovAudio() {
     return (__ovS.au ||= new Audio());
   }
   // onde o áudio de um trecho fica guardado no aparelho: muda com o texto, a voz e o modelo
-  async function __ovGuardaChave(x, chave = __ovSrv.chave) {
+  async function __ovGuardaChave(x, chave) {
     if (typeof caches == "undefined" || !globalThis.crypto?.subtle) return null;
     let d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(chave + "|" + x));
     return "/voz-guardada/" + Array.from(new Uint8Array(d), (b) => b.toString(16).padStart(2, "0")).join("");
   }
-  // áudio de um trecho: o que já está guardado no aparelho ou, se não houver, um pedido à ElevenLabs
-  async function __ovAudioDe(x) {
+  // áudio de um trecho: o que já está guardado no aparelho ou, se não houver, um pedido à voz paga fid
+  async function __ovAudioDe(x, fid) {
     let k = null,
-      g = null;
+      g = null,
+      chave = __ovFonte(fid)?.chave || "";
     try {
-      k = await __ovGuardaChave(x);
+      k = await __ovGuardaChave(x, chave);
       g = k ? await caches.open(__ovGuarda) : null;
       let r = g ? await g.match(k) : null;
-      if (g && !r && __ovSrv.chave) {
+      if (g && !r && chave && fid === "el") {
         // áudio guardado quando o aparelho ainda não sabia qual era a voz (logo depois de uma atualização do app,
         // o service worker antigo não informava): aproveita e passa para a chave certa, sem pedir de novo
         let k0 = await __ovGuardaChave(x, "");
@@ -324,11 +437,12 @@
         if (b.size) return b;
       }
     } catch {}
-    let r = await fetch("/__voz", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text: x }) });
-    if (!r.ok) throw new Error((await r.json().catch(() => ({}))).message || "A voz da ElevenLabs não respondeu.");
+    let r = await fetch("/__voz", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text: x, fonte: fid }) });
+    if (!r.ok) throw new Error((await r.json().catch(() => ({}))).message || `A voz ${__ovNomeEl(fid)} não respondeu.`);
     let b = await r.blob();
-    // só aqui há gasto: o leitor mostra quantos caracteres foram pedidos nesta leitura
+    // só aqui há gasto: o leitor mostra quantos caracteres foram pedidos nesta leitura e no mês
     __ovS.pedidos = (__ovS.pedidos || 0) + x.length;
+    __ovGSoma(fid, x.length);
     __ovEmit();
     if (g && b.size)
       try {
@@ -339,20 +453,22 @@
       } catch {}
     return b;
   }
-  // devolve o endereço local do áudio de um trecho (um pedido por trecho enquanto a leitura está aberta)
+  // devolve o endereço local do áudio de um trecho na voz paga em uso (um pedido por trecho enquanto a leitura está aberta)
   function __ovBusca(x) {
-    let c = __ovSrv.cache;
-    if (!c.has(x))
+    let c = __ovSrv.cache,
+      fid = __ovS.el,
+      k = fid + "|" + x;
+    if (!c.has(k))
       c.set(
-        x,
-        __ovAudioDe(x)
+        k,
+        __ovAudioDe(x, fid)
           .then((b) => URL.createObjectURL(b))
           .catch((e) => {
-            c.delete(x);
+            c.delete(k);
             throw e;
           }),
       );
-    return c.get(x);
+    return c.get(k);
   }
   // Tela bloqueada: o celular congela a página assim que nenhum som está tocando. A voz do aparelho não conta
   // como som da página, e entre um parágrafo e outro da ElevenLabs o <audio> fica parado por um instante; nos dois
@@ -441,7 +557,7 @@
   function __ovCfg() {
     try {
       let c = JSON.parse(__rdLS(__ovLSK, "null"));
-      return { v: __ovVels.includes(c?.v) ? c.v : 1, voz: typeof c?.voz == "string" ? c.voz : "", fonte: c?.fonte === "ap" ? "ap" : "el" };
+      return { v: __ovVels.includes(c?.v) ? c.v : 1, voz: typeof c?.voz == "string" ? c.voz : "", fonte: ["ap", "gg"].includes(c?.fonte) ? c.fonte : "el" };
     } catch {
       return { v: 1, voz: "", fonte: "el" };
     }
@@ -520,7 +636,7 @@
         : [],
     );
   }
-  // trechos para a ElevenLabs: o parágrafo inteiro (a entonação fica melhor), partido só se for muito longo
+  // trechos para a voz paga: o parágrafo inteiro (a entonação fica melhor), partido só se for muito longo
   function __ovPedacos(t) {
     let out = [""];
     for (let f of __ovFrases(t)) out.at(-1).length + f.length > 2000 ? out.push(f) : (out[out.length - 1] += (out.at(-1) ? " " : "") + f);
@@ -569,7 +685,7 @@
       __ovEmit();
       __ovFalar();
     };
-    a.onerror = () => g === S.gen && __ovSemEl("O áudio da ElevenLabs não tocou.");
+    a.onerror = () => g === S.gen && __ovSemEl(`O áudio da voz ${__ovNomeEl()} não tocou.`);
     // adianta o próximo trecho só quando o atual está acabando: parar no meio não paga por um parágrafo não ouvido
     let i = S.i;
     a.ontimeupdate = () => {
@@ -578,7 +694,7 @@
       S.fila[i + 1] && __ovBusca(S.fila[i + 1].x).catch(() => {});
     };
   }
-  // a ElevenLabs falhou: avisa e continua do mesmo parágrafo com a voz do aparelho
+  // a voz paga falhou: avisa e continua do mesmo parágrafo com a voz do aparelho
   function __ovSemEl(motivo) {
     let S = __ovS,
       p = S.fila[S.i]?.p ?? 0;
@@ -627,7 +743,7 @@
           S.play = S.carrega = !1;
           S.err = "Toque em ouvir para começar.";
           __ovEmit();
-        } else __ovSemEl((e && e.message) || "A voz da ElevenLabs não respondeu.");
+        } else __ovSemEl((e && e.message) || `A voz ${__ovNomeEl()} não respondeu.`);
       });
   }
   function __ovFalar() {
@@ -851,10 +967,11 @@
             "span",
             { className: "ov-resta" },
             S.pedidos
-              ? `ElevenLabs nesta leitura: ${S.pedidos.toLocaleString("pt-BR")} caracteres novos. O que já foi ouvido não gasta.`
-              : "ElevenLabs nesta leitura: nada novo pedido, o áudio veio do aparelho.",
+              ? `${__ovNomeEl()} nesta leitura: ${S.pedidos.toLocaleString("pt-BR")} caracteres novos. O que já foi ouvido não gasta.`
+              : `${__ovNomeEl()} nesta leitura: nada novo pedido, o áudio veio do aparelho.`,
           )
         : null,
+      S.el && (S.el === "gg" || __ovGMes(S.el) > 0) ? h("span", { className: "ov-resta" }, __ovGLinha(S.el)) : null,
       h(
         "div",
         { className: "ov-ctl" },
@@ -890,7 +1007,7 @@
           S.dormeMin ? `para em ${S.dormeMin} min` : "sem hora de parar",
         ),
       ),
-      vozes.length + (__ovSrv.ok ? 1 : 0) > 1
+      vozes.length + __ovSrv.fontes.length > 1
         ? h(
             "label",
             { className: "ov-voz" },
@@ -898,19 +1015,26 @@
             h(
               "select",
               {
-                value: S.el ? "@el" : (vozes.find((v) => v.name === cfg.voz) || vozes[0]).name,
+                value: S.el ? "@" + S.el : (vozes.find((v) => v.name === cfg.voz) || vozes[0]).name,
                 onChange: (e) => {
                   let v = e.target.value,
                     p = S.fila[S.i]?.p ?? 0;
-                  v === "@el" ? __ovSetCfg({ fonte: "el" }) : __ovSetCfg({ fonte: "ap", voz: v });
+                  v[0] === "@" ? __ovSetCfg({ fonte: v.slice(1) }) : __ovSetCfg({ fonte: "ap", voz: v });
                   S.semEl = !1;
                   S.aviso = "";
+                  S.pedidos = 0;
                   S.au?.pause();
                   __ovMontar(p);
                   S.play ? __ovFalar() : __ovEmit();
                 },
               },
-              __ovSrv.ok ? h("option", { value: "@el" }, "ElevenLabs (paga por uso)") : null,
+              __ovSrv.fontes.map((f) =>
+                h(
+                  "option",
+                  { key: f.id, value: "@" + f.id },
+                  f.nome + (f.id === "gg" && f.gratis ? ` (grátis até ${__ovCar(f.gratis)} por mês)` : " (paga por uso)"),
+                ),
+              ),
               vozes.map((v) => h("option", { key: v.name, value: v.name }, v.name + (__ovSrv.ok ? " (do aparelho)" : ""))),
             ),
           )
