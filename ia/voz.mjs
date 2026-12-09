@@ -10,7 +10,10 @@
 //   GOOGLE_TTS_API_KEY    chave de API do Google Cloud, com a "Cloud Text-to-Speech API" ativada no projeto
 //   GOOGLE_TTS_VOICE      opcional; nome da voz, padrão pt-BR-Wavenet-B (outras: pt-BR-Wavenet-A…E,
 //                         pt-BR-Neural2-A…C, pt-BR-Chirp3-HD-Kore, pt-BR-Chirp3-HD-Charon, pt-BR-Standard-A…E)
-//   GOOGLE_TTS_MODEL      opcional; só para as vozes do Gemini (o nome do modelo, como aparece no console do Google)
+//   GOOGLE_TTS_MODEL      opcional; só para as vozes do Gemini: o id do modelo, ex. gemini-2.5-flash-tts ou
+//                         gemini-2.5-pro-tts. Com ele, GOOGLE_TTS_VOICE é só o nome da voz (ex. Achernar, Kore, Charon).
+//   GOOGLE_TTS_ESTILO     opcional; só com o Gemini: instrução de como ler (ex. "Leia como um professor calmo")
+//   GOOGLE_TTS_IDIOMA     opcional; padrão: o começo do nome da voz (pt-BR-…) ou pt-BR
 //
 // Sem dependências: usa o fetch do Node.
 const env = process.env;
@@ -21,6 +24,9 @@ export const MAX_TEXTO = 2500; // caracteres por pedido; o app manda um parágra
 const modeloEl = () => env.ELEVENLABS_MODEL || 'eleven_multilingual_v2';
 const vozGg = () => (env.GOOGLE_TTS_VOICE || 'pt-BR-Wavenet-B').trim();
 const modeloGg = () => (env.GOOGLE_TTS_MODEL || '').trim();
+const estiloGg = () => (modeloGg() ? (env.GOOGLE_TTS_ESTILO || '').trim() : '');
+// vozes clássicas têm o idioma no nome (pt-BR-Wavenet-B); as do Gemini não (Achernar)
+const idiomaGg = () => (env.GOOGLE_TTS_IDIOMA || '').trim() || (/^[a-z]{2,3}-[A-Z]{2}-/.test(vozGg()) ? vozGg().split('-').slice(0, 2).join('-') : 'pt-BR');
 const elLigada = () => !!env.ELEVENLABS_API_KEY && !!env.ELEVENLABS_VOICE_ID;
 const ggLigada = () => !!env.GOOGLE_TTS_API_KEY;
 
@@ -39,7 +45,7 @@ export const vozConfigurada = () => elLigada() || ggLigada();
 // Muda quando a voz ou o modelo mudam: o app usa para não tocar áudio guardado de outra voz.
 // (A da ElevenLabs continua igual à de antes, para o áudio já guardado nos aparelhos continuar valendo.)
 export const chaveVoz = () => (elLigada() ? `${env.ELEVENLABS_VOICE_ID || ''}:${modeloEl()}` : null);
-const chaveGg = () => `gg:${vozGg()}:${modeloGg()}`;
+const chaveGg = () => `gg:${vozGg()}:${modeloGg()}` + (estiloGg() ? ':' + estiloGg() : '');
 
 // Vozes ligadas neste servidor, na ordem em que o app oferece. Não revela chave.
 export function vozesConfiguradas() {
@@ -93,15 +99,16 @@ async function pedirEleven(texto, signal) {
 
 async function pedirGoogle(texto, signal) {
   const nome = vozGg(), modelo = modeloGg();
-  const voice = { languageCode: nome.split('-').slice(0, 2).join('-') || 'pt-BR', name: nome };
+  const voice = { languageCode: idiomaGg(), name: nome }, input = { text: texto };
   if (modelo) voice.modelName = modelo;
+  if (estiloGg()) input.prompt = estiloGg();
   let r;
   try {
     r = await fetch(`${BASE_GG()}/v1/text:synthesize`, {
       method: 'POST', signal,
       headers: { 'content-type': 'application/json', 'x-goog-api-key': env.GOOGLE_TTS_API_KEY },
       // 44,1 kHz como a ElevenLabs: o silêncio que mantém a página viva no celular (módulo 35) usa o mesmo padrão
-      body: JSON.stringify({ input: { text: texto }, voice, audioConfig: { audioEncoding: 'MP3', sampleRateHertz: 44100 } }),
+      body: JSON.stringify({ input, voice, audioConfig: { audioEncoding: 'MP3', sampleRateHertz: 44100 } }),
     });
   } catch (e) {
     throw { status: 502, code: 'upstream_error', message: 'Não foi possível falar com o Google.' };

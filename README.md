@@ -123,7 +123,7 @@ Cota grátis por mês e preço depois dela (estimativa de 900 caracteres por min
 | Neural2 (`pt-BR-Neural2-A` a `C`) | 1 milhão, cerca de 18 h | US$ 16 por milhão, cerca de R$ 4,30 por hora |
 | Chirp 3 HD (`pt-BR-Chirp3-HD-Kore`, `pt-BR-Chirp3-HD-Charon`…) | 1 milhão, cerca de 18 h | US$ 30 por milhão, cerca de R$ 8 por hora |
 
-A WaveNet é a que vale mais a pena para estudar. As vozes do Gemini também passam por aqui (`GOOGLE_TTS_MODEL` com o nome do modelo e `GOOGLE_TTS_VOICE` com o nome da voz, como no console do Google), mas não têm cota grátis.
+A WaveNet é a que vale mais a pena para estudar. As vozes do Gemini também passam por aqui, mas não têm cota grátis: `GOOGLE_TTS_MODEL` com o id do modelo (por exemplo `gemini-2.5-flash-tts` ou `gemini-2.5-pro-tts`), `GOOGLE_TTS_VOICE` só com o nome da voz (por exemplo `Achernar` ou `Kore`) e, se quiser, `GOOGLE_TTS_ESTILO` com uma instrução de como ler (por exemplo "Leia como um professor calmo explicando para um aluno"). Mudar a voz, o modelo ou o estilo faz os parágrafos serem pedidos de novo.
 
 Para criar a chave: em https://console.cloud.google.com, crie um projeto, cadastre um cartão em Faturamento (o Google exige; o que passar da cota grátis é cobrado nele automaticamente), ative a "Cloud Text-to-Speech API" em APIs e serviços › Biblioteca e crie a chave em APIs e serviços › Credenciais › Criar credenciais › Chave de API. Vale restringir a chave a essa API ("Restringir chave"). Se quiser um aviso de gasto, crie um orçamento em Faturamento › Orçamentos e alertas.
 
