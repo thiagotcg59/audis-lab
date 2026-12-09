@@ -102,7 +102,7 @@ No GitHub Pages não há servidor, então lá a IA não funciona.
 
 ### Vozes da ElevenLabs e do Google para ouvir a Teoria
 
-"Ouvir a teoria" usa a voz do aparelho, de graça. Há duas vozes melhores, e cada uma liga sozinha quando o servidor tem as variáveis dela. Com as duas ligadas, o campo "Voz" do leitor oferece as duas (e a do aparelho); a escolha fica guardada no aparelho.
+Sem chave, "Ouvir a teoria" usa a voz do aparelho, de graça. Há duas vozes melhores, e cada uma liga sozinha quando o servidor tem as variáveis dela. Com alguma delas ligada, o leitor usa só as vozes pagas: as do navegador e do aparelho deixam de aparecer no campo "Voz", e se a voz paga falhar a leitura para e avisa (tocar de novo tenta outra vez). A escolha fica guardada no aparelho. Onde não há voz paga (claude.ai, GitHub Pages), continua a voz do aparelho.
 
 **ElevenLabs** (paga por caractere, com conta e chave suas em https://elevenlabs.io):
 
