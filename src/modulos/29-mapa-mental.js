@@ -929,7 +929,7 @@
         "div",
         { className: "mp-ramos-top" },
         h("span", { className: "small-label" }, "RAMOS E LACUNAS"),
-        ed ? null : h("span", { className: "meta rr-dica" }, "Toque num ramo ou numa afirmação para explicar, ver um exemplo ou ouvir."),
+        ed ? null : h("span", { className: "meta rr-dica" }, "Toque num ramo para marcar o que entendeu; num ramo ou numa afirmação para explicar, ver um exemplo ou ouvir."),
         h(
           "button",
           {
@@ -978,6 +978,7 @@
                   { className: "mm-branch" + (ed ? "" : " rr-t") + (sel === b.id ? " on" : ""), id: "mp-r-" + b.id, ...abre(b.id) },
                   b.t,
                 ),
+                h(__EREtiqueta, { page, ramo: b }),
                 ed
                   ? h(
                       "button",
