@@ -1808,6 +1808,8 @@
           )
         : null,
       list.length ? h(__MEMapas, { list }) : null,
+      // incidência de todos os mapas de uma vez (módulo 44)
+      list.length ? h(__INTodos, null) : null,
       due.length
         ? h(
             "section",
