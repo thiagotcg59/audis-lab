@@ -883,6 +883,9 @@
       [ed, setEd] = __rdR.useState(!1),
       [item, setItem] = __rdR.useState(null),
       [ren, setRen] = __rdR.useState(null),
+      // ramo ou afirmação com as opções abertas (módulo 41)
+      [sel, setSel] = __rdR.useState(""),
+      abre = (id) => (ed ? {} : __rrToque(sel === id, () => setSel(sel === id ? "" : id))),
       upd = (fn) => __mpUpdPage(map.id, page.id, fn),
       dropKeys = (mst, iid) => Object.fromEntries(Object.entries(mst || {}).filter(([k]) => !k.startsWith(iid + "|")));
     let saveItem = (rid, it) => {
@@ -926,6 +929,7 @@
         "div",
         { className: "mp-ramos-top" },
         h("span", { className: "small-label" }, "RAMOS E LACUNAS"),
+        ed ? null : h("span", { className: "meta rr-dica" }, "Toque num ramo ou numa afirmação para explicar, ver um exemplo ou ouvir."),
         h(
           "button",
           {
@@ -933,6 +937,7 @@
             className: "text-link",
             onClick: () => {
               setEd(!ed);
+              setSel("");
               setItem(null);
               setRen(null);
             },
@@ -968,7 +973,11 @@
             : h(
                 "div",
                 { className: "mp-ramo-h" },
-                h("span", { className: "mm-branch", id: "mp-r-" + b.id }, b.t),
+                h(
+                  "span",
+                  { className: "mm-branch" + (ed ? "" : " rr-t") + (sel === b.id ? " on" : ""), id: "mp-r-" + b.id, ...abre(b.id) },
+                  b.t,
+                ),
                 ed
                   ? h(
                       "button",
@@ -977,6 +986,7 @@
                     )
                   : null,
               ),
+          !ed && sel === b.id ? h(__RRAcoes, { map, page, ramo: b }) : null,
           h(__MPSubs, { map, ramo: b }),
           h(
             "ul",
@@ -995,7 +1005,7 @@
                   )
                 : h(
                     "li",
-                    { key: x.id, id: "mp-i-" + x.id },
+                    { key: x.id, id: "mp-i-" + x.id, className: (ed ? "" : "rr-t") + (sel === x.id ? " on" : ""), ...abre(x.id) },
                     x.m ? h("span", { className: "mm-mark" }, __mpMarks[x.m]) : null,
                     __mpParts(x.x).map((p, q) =>
                       p.g ? h("b", { key: q, className: "mm-ctx" }, p.g) : h(__rdR.Fragment, { key: q }, p.t),
@@ -1011,6 +1021,7 @@
                           "editar",
                         )
                       : null,
+                    !ed && sel === x.id ? h(__RRAcoes, { map, page, ramo: b, item: x }) : null,
                   ),
             ),
             item && item.novo && item.rid === b.id
@@ -1050,8 +1061,6 @@
         { className: "meta" },
         "As palavras em destaque são as que ficam escondidas no treino.",
       ),
-      // explicação simples da página, com exemplos e áudio (módulo 38)
-      ed ? null : h(__MXExp, { map, page }),
     );
   }
 
@@ -1184,13 +1193,16 @@
     __ovUse();
     let ouvir = __ovDoMapa(map),
       ouvirOp = { rot: "página", de: map.pags.length },
-      lendo = (__ovS.on && __ovS.pars[__ovS.fila[__ovS.i]?.p]?.pg) || "";
+      lendoPar = __ovS.on ? __ovS.pars[__ovS.fila[__ovS.i]?.p] : null,
+      lendo = lendoPar?.pg || "",
+      // os trechos da aba Explicações têm ids que começam com "mx-"
+      lendoLado = /^mx-/.test(lendoPar?.id || "") ? "exp" : "ramos";
     __rdR.useEffect(() => {
       if (!lendo || !__ovS.play) return;
       setPid(lendo);
-      setSide("ramos");
+      setSide(lendoLado);
       setView("pag");
-    }, [lendo]);
+    }, [lendo, lendoLado]);
     __rdR.useEffect(() => {
       run && __ovS.play && __ovPausar();
     }, [!!run]);
@@ -1409,6 +1421,11 @@
                   { type: "button", className: side === "ramos" ? "on" : "", onClick: () => setSide("ramos") },
                   "Ramos",
                 ),
+                h(
+                  "button",
+                  { type: "button", className: side === "exp" ? "on" : "", onClick: () => setSide("exp") },
+                  "Explicações",
+                ),
               ),
               h(
                 "div",
@@ -1499,8 +1516,8 @@
                     ? h(
                         __rdR.Fragment,
                         null,
-                        h(__MPRamos, { key: page.id, map, page }),
-                        canRead
+                        side === "exp" ? h(__RRPag, { key: page.id, map, page }) : h(__MPRamos, { key: page.id, map, page }),
+                        canRead && side !== "exp"
                           ? conf === "ler"
                             ? h(
                                 "span",
