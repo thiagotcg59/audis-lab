@@ -117,6 +117,8 @@
     return __mpUpd(id, (m) => ({ ...m, pags: m.pags.map((p) => (p.id === pid ? fn(p) : p)) }));
   }
   async function __mpDropImg(p) {
+    // as anotações à caneta da página (módulo 42) vão junto
+    __cnDrop(p.id);
     try {
       if (p.asset) {
         let a = __qdStore.assets || (await ka("assets"));
@@ -883,6 +885,9 @@
       [ed, setEd] = __rdR.useState(!1),
       [item, setItem] = __rdR.useState(null),
       [ren, setRen] = __rdR.useState(null),
+      // ramo ou afirmação com as opções abertas (módulo 41)
+      [sel, setSel] = __rdR.useState(""),
+      abre = (id) => (ed ? {} : __rrToque(sel === id, () => setSel(sel === id ? "" : id))),
       upd = (fn) => __mpUpdPage(map.id, page.id, fn),
       dropKeys = (mst, iid) => Object.fromEntries(Object.entries(mst || {}).filter(([k]) => !k.startsWith(iid + "|")));
     let saveItem = (rid, it) => {
@@ -926,6 +931,7 @@
         "div",
         { className: "mp-ramos-top" },
         h("span", { className: "small-label" }, "RAMOS E LACUNAS"),
+        ed ? null : h("span", { className: "meta rr-dica" }, "Toque num ramo ou numa afirmação para explicar, ver um exemplo ou ouvir."),
         h(
           "button",
           {
@@ -933,6 +939,7 @@
             className: "text-link",
             onClick: () => {
               setEd(!ed);
+              setSel("");
               setItem(null);
               setRen(null);
             },
@@ -940,6 +947,8 @@
           ed ? "Concluir a edição" : "Corrigir a transcrição",
         ),
       ),
+      // escrever e marcar por cima dos ramos (módulo 42)
+      ed ? null : h(__CN, { map, page }),
       page.ramos.map((b) =>
         h(
           "div",
@@ -968,7 +977,11 @@
             : h(
                 "div",
                 { className: "mp-ramo-h" },
-                h("span", { className: "mm-branch", id: "mp-r-" + b.id }, b.t),
+                h(
+                  "span",
+                  { className: "mm-branch" + (ed ? "" : " rr-t") + (sel === b.id ? " on" : ""), id: "mp-r-" + b.id, ...abre(b.id) },
+                  b.t,
+                ),
                 ed
                   ? h(
                       "button",
@@ -977,6 +990,7 @@
                     )
                   : null,
               ),
+          !ed && sel === b.id ? h(__RRAcoes, { map, page, ramo: b }) : null,
           h(__MPSubs, { map, ramo: b }),
           h(
             "ul",
@@ -995,7 +1009,7 @@
                   )
                 : h(
                     "li",
-                    { key: x.id, id: "mp-i-" + x.id },
+                    { key: x.id, id: "mp-i-" + x.id, className: (ed ? "" : "rr-t") + (sel === x.id ? " on" : ""), ...abre(x.id) },
                     x.m ? h("span", { className: "mm-mark" }, __mpMarks[x.m]) : null,
                     __mpParts(x.x).map((p, q) =>
                       p.g ? h("b", { key: q, className: "mm-ctx" }, p.g) : h(__rdR.Fragment, { key: q }, p.t),
@@ -1011,6 +1025,7 @@
                           "editar",
                         )
                       : null,
+                    !ed && sel === x.id ? h(__RRAcoes, { map, page, ramo: b, item: x }) : null,
                   ),
             ),
             item && item.novo && item.rid === b.id
@@ -1050,16 +1065,17 @@
         { className: "meta" },
         "As palavras em destaque são as que ficam escondidas no treino.",
       ),
-      // explicação simples da página, com exemplos e áudio (módulo 38)
-      ed ? null : h(__MXExp, { map, page }),
     );
   }
 
   // --- tela de um mapa ---
-  function __MPMap({ map }) {
+  // `dentro`: o mapa aparece dentro da página do assunto do edital (módulo 36), sem o título e sem a moldura da página.
+  // Ficam à vista só as páginas, o que ver da página, treinar, ouvir e marcar; o resto está em "Mais".
+  function __MPMap({ map, dentro }) {
     let h = __rdR.createElement,
       [pid, setPid] = __rdR.useState(map.pags[0]?.id || ""),
-      [side, setSide] = __rdR.useState("ramos"),
+      [side, setSide] = __rdR.useState(dentro ? "img" : "ramos"),
+      [mais, setMais] = __rdR.useState(!1),
       [run, setRun] = __rdR.useState(null),
       [busy, setBusy] = __rdR.useState(""),
       [err, setErr] = __rdR.useState(""),
@@ -1184,26 +1200,21 @@
     __ovUse();
     let ouvir = __ovDoMapa(map),
       ouvirOp = { rot: "página", de: map.pags.length },
-      lendo = (__ovS.on && __ovS.pars[__ovS.fila[__ovS.i]?.p]?.pg) || "";
+      lendoPar = __ovS.on ? __ovS.pars[__ovS.fila[__ovS.i]?.p] : null,
+      lendo = lendoPar?.pg || "",
+      // os trechos da aba Explicações têm ids que começam com "mx-"
+      lendoLado = /^mx-/.test(lendoPar?.id || "") ? "exp" : "ramos";
     __rdR.useEffect(() => {
       if (!lendo || !__ovS.play) return;
       setPid(lendo);
-      setSide("ramos");
+      setSide(lendoLado);
       setView("pag");
-    }, [lendo]);
+    }, [lendo, lendoLado]);
     __rdR.useEffect(() => {
       run && __ovS.play && __ovPausar();
     }, [!!run]);
-    return h(
-      "main",
-      { className: "page mp" },
-      h(re, { className: "text-link mp-back", href: "/mapas" }, "‹ Todos os mapas"),
-      h(
-        "div",
-        { className: "page-intro" },
-        h("div", { className: "small-label" }, (map.disc || "SEM DISCIPLINA").toUpperCase()),
-        edit
-          ? h(
+    let formEl = edit
+        ? h(
               "form",
               {
                 className: "mp-new",
@@ -1243,10 +1254,10 @@
                 h("button", { type: "button", className: "qd-btn", onClick: () => setEdit(null) }, "Cancelar"),
               ),
             )
-          : h("h1", null, map.nome || "Mapa mental"),
-        h(
+        : null,
+      statsEl = h(
           "p",
-          null,
+          dentro ? { className: "meta" } : null,
           s.pags === 1 ? "1 página" : `${s.pags} páginas`,
           " · ",
           s.total,
@@ -1255,24 +1266,24 @@
           " · ",
           __mpWhen(map, today),
           map.srs?.d && map.srs.d > today ? ` (${__mpBR(map.srs.d)})` : "",
-          edit
-            ? null
-            : h(
-                __rdR.Fragment,
-                null,
-                " · ",
-                h(
-                  "button",
-                  {
-                    type: "button",
-                    className: "text-link",
-                    onClick: () => setEdit({ nome: map.nome || "", disc: map.disc || "" }),
-                  },
-                  "renomear",
-                ),
-              ),
-        ),
-      ),
+        );
+    return h(
+      dentro ? "section" : "main",
+      { className: dentro ? "mp mp-emb" : "page mp", "aria-label": dentro ? "Mapa mental do assunto" : void 0 },
+      dentro
+        ? h("div", { className: "mp-emb-head" }, h("span", { className: "small-label" }, "MAPA MENTAL"), formEl, statsEl)
+        : h(
+            __rdR.Fragment,
+            null,
+            h(re, { className: "text-link mp-back", href: "/mapas" }, "‹ Todos os mapas"),
+            h(
+              "div",
+              { className: "page-intro" },
+              h("div", { className: "small-label" }, (map.disc || "SEM DISCIPLINA").toUpperCase()),
+              formEl || h("h1", null, map.nome || "Mapa mental"),
+              statsEl,
+            ),
+          ),
       h(__MEResumo, { map }),
       h(
         "div",
@@ -1310,25 +1321,118 @@
               " que faltaram",
             )
           : null,
-        h(re, { className: "qd-btn", href: "/teoria?m=" + encodeURIComponent(map.id) }, "Teoria do assunto"),
+        dentro ? null : h(re, { className: "qd-btn", href: "/teoria?m=" + encodeURIComponent(map.id) }, "Teoria do assunto"),
         h(__OVBtn, { tit: map.nome || "Mapa mental", pars: ouvir, disc: map.disc, op: ouvirOp, className: "qd-btn" }, "Ouvir o mapa"),
+        h(
+          "button",
+          {
+            type: "button",
+            className: "qd-btn mp-mais-btn" + (mais ? " on" : ""),
+            "aria-expanded": mais,
+            onClick: () => {
+              setMais(!mais);
+              setConf("");
+            },
+          },
+          "Mais ",
+          mais ? "▴" : "▾",
+        ),
       ),
+      mais
+        ? h(
+            "div",
+            { className: "mp-mais", role: "group", "aria-label": "Mais opções do mapa" },
+            h(
+              "div",
+              { className: "mp-mais-g" },
+              h("span", { className: "small-label" }, "MAPA"),
+              h(
+                "div",
+                { className: "mm-btns" },
+                h(
+                  "button",
+                  {
+                    type: "button",
+                    className: "qd-btn",
+                    onClick: () => {
+                      setView(view === "banca" ? "pag" : "banca");
+                      setMais(!1);
+                    },
+                  },
+                  view === "banca" ? "Voltar às páginas" : "Mapa × banca",
+                ),
+                h(
+                  "button",
+                  {
+                    type: "button",
+                    className: "qd-btn",
+                    onClick: () => {
+                      setEdit({ nome: map.nome || "", disc: map.disc || "" });
+                      setMais(!1);
+                    },
+                  },
+                  "Renomear o mapa",
+                ),
+                conf === "mapa"
+                  ? h(
+                      "span",
+                      { className: "qd-conf" },
+                      "Excluir o mapa, as páginas e o progresso? ",
+                      h(
+                        "button",
+                        {
+                          type: "button",
+                          className: "qd-btn danger",
+                          onClick: () => {
+                            __mpDel(map);
+                            dentro || (location.hash = "#/mapas");
+                          },
+                        },
+                        "Excluir o mapa",
+                      ),
+                      h("button", { type: "button", className: "qd-btn", onClick: () => setConf("") }, "Cancelar"),
+                    )
+                  : h("button", { type: "button", className: "qd-btn mp-del", onClick: () => setConf("mapa") }, "Excluir o mapa"),
+              ),
+            ),
+            page && view !== "banca"
+              ? h(
+                  "div",
+                  { className: "mp-mais-g" },
+                  h("span", { className: "small-label" }, "PÁGINA ", pidx + 1),
+                  h(
+                    "div",
+                    { className: "mm-btns" },
+                    map.pags.length > 1
+                      ? h("button", { type: "button", className: "qd-btn", disabled: pidx <= 0, onClick: () => move(-1) }, "◀ Mover para antes")
+                      : null,
+                    map.pags.length > 1
+                      ? h(
+                          "button",
+                          { type: "button", className: "qd-btn", disabled: pidx >= map.pags.length - 1, onClick: () => move(1) },
+                          "Mover para depois ▶",
+                        )
+                      : null,
+                    conf === "pag"
+                      ? h(
+                          "span",
+                          { className: "qd-conf" },
+                          "Excluir esta página? ",
+                          h("button", { type: "button", className: "qd-btn danger", onClick: delPage }, "Excluir"),
+                          h("button", { type: "button", className: "qd-btn", onClick: () => setConf("") }, "Cancelar"),
+                        )
+                      : h("button", { type: "button", className: "qd-btn mp-del", onClick: () => setConf("pag") }, "Excluir a página"),
+                  ),
+                  map.pags.length > 1 ? h("p", { className: "meta" }, "Para mudar a ordem, também dá para arrastar uma página sobre outra.") : null,
+                )
+              : null,
+          )
+        : null,
       err ? h("p", { className: "understood-error", role: "alert" }, err) : null,
       __mpStore.err ? h("p", { className: "understood-error", role: "alert" }, __mpStore.err) : null,
-      h(
-        "div",
-        { className: "mp-views", role: "group", "aria-label": "O que ver do mapa" },
-        h(
-          "button",
-          { type: "button", className: view === "pag" ? "on" : "", onClick: () => setView("pag") },
-          "Páginas",
-        ),
-        h(
-          "button",
-          { type: "button", className: view === "banca" ? "on" : "", onClick: () => setView("banca") },
-          "Mapa × banca",
-        ),
-      ),
+      view === "banca"
+        ? h("button", { type: "button", className: "text-link mp-volta", onClick: () => setView("pag") }, "‹ Voltar às páginas")
+        : null,
       view === "banca"
         ? h(__MPBanca, {
             map,
@@ -1384,9 +1488,6 @@
           },
         }),
       ),
-      view !== "banca" && map.pags.length > 1
-        ? h("p", { className: "mp-tabs-hint" }, "Para mudar a ordem, arraste uma página sobre outra ou use ◀ ▶.")
-        : null,
       view === "banca"
         ? null
         : page
@@ -1408,6 +1509,11 @@
                   "button",
                   { type: "button", className: side === "ramos" ? "on" : "", onClick: () => setSide("ramos") },
                   "Ramos",
+                ),
+                h(
+                  "button",
+                  { type: "button", className: side === "exp" ? "on" : "", onClick: () => setSide("exp") },
+                  "Explicações",
                 ),
               ),
               h(
@@ -1431,45 +1537,9 @@
                       "Ouvir a partir desta página",
                     )
                   : null,
-                h(
-                  "button",
-                  {
-                    type: "button",
-                    className: "qd-btn sq",
-                    disabled: pidx <= 0,
-                    onClick: () => move(-1),
-                    "aria-label": "Mover a página para antes",
-                  },
-                  "◀",
-                ),
-                h(
-                  "button",
-                  {
-                    type: "button",
-                    className: "qd-btn sq",
-                    disabled: pidx >= map.pags.length - 1,
-                    onClick: () => move(1),
-                    "aria-label": "Mover a página para depois",
-                  },
-                  "▶",
-                ),
-                conf === "pag"
-                  ? h(
-                      "span",
-                      { className: "qd-conf" },
-                      "Excluir esta página? ",
-                      h("button", { type: "button", className: "qd-btn danger", onClick: delPage }, "Excluir"),
-                      h("button", { type: "button", className: "qd-btn", onClick: () => setConf("") }, "Cancelar"),
-                    )
-                  : h(
-                      "button",
-                      { type: "button", className: "qd-btn", onClick: () => setConf("pag") },
-                      "Excluir página",
-                    ),
               ),
             ),
             h(__MEMarcar, { map, page }),
-            h(__TEPag, { map, page }),
             h(
               "div",
               { className: "mp-grid show-" + side },
@@ -1499,8 +1569,8 @@
                     ? h(
                         __rdR.Fragment,
                         null,
-                        h(__MPRamos, { key: page.id, map, page }),
-                        canRead
+                        side === "exp" ? h(__RRPag, { key: page.id, map, page }) : h(__MPRamos, { key: page.id, map, page }),
+                        canRead && side !== "exp"
                           ? conf === "ler"
                             ? h(
                                 "span",
@@ -1561,46 +1631,20 @@
                 rerr && !rd ? h("p", { className: "understood-error", role: "alert" }, rerr) : null,
               ),
             ),
+            h(__TEPag, { map, page }),
           )
         : h(
             "div",
             { className: "qd-empty" },
             h("b", null, "Este mapa ainda não tem páginas."),
+            h("p", null, "Envie o print ou a foto da primeira página. No computador, também dá para colar com Ctrl+V."),
             h(
-              "p",
-              null,
-              "Toque em “+ Página” e envie o print ou a foto da primeira página. No computador, também dá para colar com Ctrl+V.",
+              "button",
+              { type: "button", className: "qd-btn pri", disabled: !!busy, onClick: () => fileRef.current?.click() },
+              busy || "Enviar a primeira página",
             ),
           ),
-      h(
-        "p",
-        { className: "mp-foot" },
-        conf === "mapa"
-          ? h(
-              "span",
-              { className: "qd-conf" },
-              "Excluir o mapa, as páginas e o progresso? ",
-              h(
-                "button",
-                {
-                  type: "button",
-                  className: "qd-btn danger",
-                  onClick: () => {
-                    __mpDel(map);
-                    location.hash = "#/mapas";
-                  },
-                },
-                "Excluir o mapa",
-              ),
-              h("button", { type: "button", className: "qd-btn", onClick: () => setConf("") }, "Cancelar"),
-            )
-          : h(
-              "button",
-              { type: "button", className: "text-link mp-del", onClick: () => setConf("mapa") },
-              "Excluir este mapa",
-            ),
-      ),
-      h(__OVPlayer, null),
+      dentro ? null : h(__OVPlayer, null),
       lb && page
         ? h(__QDLight, {
             list: map.pags.map((p, i) => ({ ...p, title: "Página " + (i + 1) })),

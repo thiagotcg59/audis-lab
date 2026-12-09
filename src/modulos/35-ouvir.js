@@ -410,12 +410,16 @@
   function __ovFonte(id) {
     return __ovSrv.fontes.find((f) => f.id === id) || null;
   }
+  // há voz paga neste endereço? Então só elas são oferecidas: a voz do aparelho fica para onde não há nenhuma
+  // (claude.ai, GitHub Pages, servidor sem chave)
+  function __ovSoPagas() {
+    return !!__ovSrv.ok && __ovSrv.fontes.length > 0;
+  }
   // a voz paga em uso ("el", "gg", "gg2"…), ou "" para a voz do aparelho
   function __ovUsaEl() {
-    let fs = __ovSrv.fontes,
-      c = __ovCfg().fonte;
-    if (!__ovSrv.ok || !fs.length || __ovS.semEl || (c === "ap" && __ovAp())) return "";
-    return (__ovFonte(c) || fs[0]).id;
+    if (!__ovSoPagas()) return "";
+    let fs = __ovSrv.fontes;
+    return (__ovFonte(__ovCfg().fonte) || fs[0]).id;
   }
   function __ovNomeEl(fid = __ovS.el) {
     return __ovFonte(fid)?.nome || "voz paga";
@@ -681,16 +685,31 @@
     S.tIv = setInterval(__ovEmit, 5e3);
     S.on = !0;
     S.err = S.aviso = "";
-    S.fim = S.semEl = !1;
+    S.fim = !1;
     S.pedidos = 0;
-    __ovMontar(Math.max(0, cap ? pars.findIndex((p) => p.cap === cap) : 0));
-    if (S.el) {
+    let ini = Math.max(0, cap ? pars.findIndex((p) => p.cap === cap) : 0);
+    if (__ovSrv.ok !== !1) {
       // libera o áudio dentro do toque do aluno (alguns celulares só tocam som iniciado por um toque)
       let a = __ovAudio();
       a.onended = a.onerror = a.ontimeupdate = null;
       a.src = __ovMudo;
       a.play().catch(() => {});
     }
+    if (__ovSrv.ok === null && __ovSrv.p) {
+      // ainda não se sabe se há voz paga: espera a resposta, para não começar com a voz do aparelho
+      let g = ++S.gen;
+      S.fila = [];
+      S.carrega = !0;
+      __ovEmit();
+      __ovSrv.p.then(() => {
+        if (g !== S.gen || !S.on) return;
+        S.carrega = !1;
+        __ovMontar(ini);
+        __ovTocar();
+      });
+      return;
+    }
+    __ovMontar(ini);
     __ovTocar();
   }
   function __ovLigar(a, g) {
@@ -710,21 +729,15 @@
       S.fila[i + 1] && __ovBusca(S.fila[i + 1].x).catch(() => {});
     };
   }
-  // a voz paga falhou: avisa e continua do mesmo parágrafo com a voz do aparelho
+  // a voz paga falhou: para no mesmo parágrafo e avisa; tocar de novo tenta outra vez a mesma voz
+  // (a voz do aparelho não entra no lugar: onde há voz paga, ela não é usada)
   function __ovSemEl(motivo) {
-    let S = __ovS,
-      p = S.fila[S.i]?.p ?? 0;
-    S.carrega = !1;
-    S.semEl = !0;
-    __ovMontar(p);
-    if (__ovAp()) {
-      S.aviso = motivo + " A leitura segue com a voz do aparelho.";
-      S.play ? __ovFalar() : __ovEmit();
-    } else {
-      S.play = !1;
-      S.err = motivo;
-      __ovEmit();
-    }
+    let S = __ovS;
+    S.gen++;
+    S.carrega = S.play = !1;
+    S.au?.pause();
+    S.err = motivo + " Toque em ouvir para tentar de novo.";
+    __ovEmit();
   }
   function __ovFalarEl() {
     let S = __ovS,
@@ -951,7 +964,7 @@
       seg = f && !S.fim ? (S.total - f.a) / (15 * cfg.v) : 0,
       resta = S.fim ? "Fim da leitura" : seg < 50 ? "falta menos de 1 min" : `faltam ${Math.round(seg / 60) || 1} min`,
       // a voz e o gasto ficam recolhidos atrás do botão de ajustes (preferência em audis:ov)
-      temAj = !!S.el || vozes.length + __ovSrv.fontes.length > 1,
+      temAj = !!S.el || (__ovSoPagas() ? __ovSrv.fontes.length : vozes.length) > 1,
       css = pid && window.CSS?.escape ? `#${CSS.escape(pid)}{background:#eef1ea;box-shadow:-10px 0 0 #eef1ea,10px 0 0 #eef1ea,-13px 0 0 #516a43;border-radius:2px}` : "";
     return h(
       "div",
@@ -1001,7 +1014,7 @@
         S.disc && __ovTMin(__ovTSeg(1, S.disc)) !== __ovTMin(__ovTSeg(1)) ? ` (${__ovTMin(__ovTSeg(1, S.disc))} nesta matéria)` : "",
       ),
       S.aviso ? h("span", { className: "ov-resta" }, S.aviso) : null,
-      cfg.aj && S.el && !S.carrega
+      cfg.aj && S.el && !S.carrega && !S.err
         ? h(
             "span",
             {
@@ -1047,7 +1060,7 @@
           S.dormeMin ? `para em ${S.dormeMin} min` : "sem hora de parar",
         ),
       ),
-      cfg.aj && vozes.length + __ovSrv.fontes.length > 1
+      cfg.aj && (__ovSoPagas() ? __ovSrv.fontes.length : vozes.length) > 1
         ? h(
             "label",
             { className: "ov-voz" },
@@ -1060,8 +1073,7 @@
                   let v = e.target.value,
                     p = S.fila[S.i]?.p ?? 0;
                   v[0] === "@" ? __ovSetCfg({ fonte: v.slice(1) }) : __ovSetCfg({ fonte: "ap", voz: v });
-                  S.semEl = !1;
-                  S.aviso = "";
+                  S.err = S.aviso = "";
                   S.pedidos = 0;
                   S.au?.pause();
                   __ovMontar(p);
@@ -1075,7 +1087,7 @@
                   f.nome + (__ovEhGg(f) && f.gratis ? ` · ${__ovNumC(f.gratis)} grátis/mês` : " · paga"),
                 ),
               ),
-              vozes.map((v) => h("option", { key: v.name, value: v.name }, v.name + (__ovSrv.ok ? " (do aparelho)" : ""))),
+              __ovSoPagas() ? null : vozes.map((v) => h("option", { key: v.name, value: v.name }, v.name)),
             ),
           )
         : !S.el && !vozes.length && speechSynthesis.getVoices().length
