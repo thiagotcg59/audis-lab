@@ -13,12 +13,12 @@
   // No claude.ai não há /__voz (a página não acessa a internet): lá só existe a voz do aparelho.
   // O tempo ouvido por dia e por matéria fica na coleção "ouvir" do banco (veja __ovT, logo abaixo), e os
   // caracteres pedidos às vozes pagas em cada mês também (veja __ovG).
-  // Preferências no aparelho: audis:ov { v: velocidade, voz: nome da voz, fonte: "el" | "gg" | "ap" }.
+  // Preferências no aparelho: audis:ov { v: velocidade, voz: nome da voz, fonte: "el" | "gg" | "gg2"… | "ap" }.
   var __ovS = { on: !1, play: !1, tit: "", pars: [], fila: [], i: 0, gen: 0, dorme: 0, dormeMin: 0, tm: 0, err: "", fim: !1, listeners: new Set() };
   var __ovLSK = "audis:ov",
     __ovVels = [0.8, 1, 1.25, 1.5, 1.75, 2],
     __ovSonos = [0, 15, 30, 60];
-  // fontes: as vozes pagas ligadas no servidor, [{ id: "el" | "gg", nome, chave, tipo?, gratis? }]
+  // fontes: as vozes pagas ligadas no servidor, [{ id: "el" | "gg" | "gg2"…, nome, chave, tipo?, gratis? }]
   var __ovSrv = { ok: null, p: null, fontes: [], cache: new Map() };
   var __ovGuarda = "audis-voz-v1",
     __ovGuardaMax = 1500;
@@ -32,6 +32,7 @@
   var __ovTLSK = "audis:ov-tempo";
   // Caracteres pedidos às vozes pagas em cada mês (o Google dá uma cota grátis por mês, por tipo de voz).
   // Documento "ouvir/gasto": { meses: { "AAAA-MM": { "<aparelho>": { "el" | "gg:<tipo>": caracteres } } } }
+  // (as vozes do Google do mesmo tipo dividem a cota e a conta)
   // (últimos 3 meses). Cada aparelho só soma na sua parte; ao receber o banco vale o maior valor de cada parte,
   // e o total do mês é a soma dos aparelhos. Conta só o que este app pediu, não o que a conta do Google gastou fora.
   var __ovG = { meses: {}, tm: 0 };
@@ -61,7 +62,10 @@
   // de que conta sai o gasto: "el", ou "gg:<tipo>" (cada tipo de voz do Google tem a sua cota)
   function __ovGConta(fid) {
     let f = __ovFonte(fid);
-    return f?.id === "gg" ? "gg:" + (f.tipo || "outra") : "el";
+    return __ovEhGg(f) ? "gg:" + (f.tipo || "outra") : "el";
+  }
+  function __ovEhGg(f) {
+    return !!f && /^gg\d*$/.test(f.id);
   }
   function __ovGSoma(fid, n) {
     let mes = ot(new Date()).slice(0, 7),
@@ -113,12 +117,14 @@
   function __ovGLinha(fid) {
     let f = __ovFonte(fid);
     if (!f) return "";
-    let n = __ovGMes(fid);
-    if (f.id !== "gg" || f.gratis == null) return `${f.nome} neste mês: ${__ovCar(n)} pedidos por este app.`;
-    if (!f.gratis) return `${f.nome} neste mês: ${__ovCar(n)}. Esta voz não tem cota grátis: tudo é cobrado.`;
+    let n = __ovGMes(fid),
+      gg = __ovEhGg(f),
+      nome = gg && f.tipo ? "Google " + f.tipo : f.nome; // a cota é do tipo, não de cada voz
+    if (!gg || f.gratis == null) return `${nome} neste mês: ${__ovCar(n)} pedidos por este app.`;
+    if (!f.gratis) return `${nome} neste mês: ${__ovCar(n)}. Esta voz não tem cota grátis: tudo é cobrado.`;
     return n <= f.gratis
-      ? `${f.nome} neste mês: ${__ovNum(n)} de ${__ovCar(f.gratis)} grátis (sobra cerca de ${__ovHoras(f.gratis - n)} de leitura).`
-      : `${f.nome} neste mês: ${__ovCar(n)}. Passou da cota grátis de ${__ovNum(f.gratis)}: o excedente é cobrado no cartão.`;
+      ? `${nome} neste mês: ${__ovNum(n)} de ${__ovCar(f.gratis)} grátis (sobra cerca de ${__ovHoras(f.gratis - n)} de leitura).`
+      : `${nome} neste mês: ${__ovCar(n)}. Passou da cota grátis de ${__ovNum(f.gratis)}: o excedente é cobrado no cartão.`;
   }
   function __ovTJunta(d) {
     if (!d || typeof d != "object") return;
@@ -381,11 +387,11 @@
       .then((r) => r.json())
       .then((c) => {
         let fs = Array.isArray(c?.vozes)
-          ? c.vozes.filter((f) => (f?.id === "el" || f?.id === "gg") && typeof f.chave == "string")
+          ? c.vozes.filter((f) => /^(el|gg\d*)$/.test(f?.id) && typeof f.chave == "string")
           : [];
         // servidor ou service worker de antes do Google: só dizia se havia a ElevenLabs
         if (!Array.isArray(c?.vozes) && c?.voz === !0) fs = [{ id: "el", nome: "ElevenLabs", chave: String(c.vozChave || "") }];
-        __ovSrv.fontes = fs.map((f) => ({ ...f, nome: String(f.nome || (f.id === "gg" ? "Google" : "ElevenLabs")) }));
+        __ovSrv.fontes = fs.map((f) => ({ ...f, nome: String(f.nome || (__ovEhGg(f) ? "Google" : "ElevenLabs")) }));
         __ovSrv.ok = fs.length > 0;
       })
       .catch(() => (__ovSrv.ok = !1))
@@ -394,7 +400,7 @@
   function __ovFonte(id) {
     return __ovSrv.fontes.find((f) => f.id === id) || null;
   }
-  // a voz paga em uso ("el" ou "gg"), ou "" para a voz do aparelho
+  // a voz paga em uso ("el", "gg", "gg2"…), ou "" para a voz do aparelho
   function __ovUsaEl() {
     let fs = __ovSrv.fontes,
       c = __ovCfg().fonte;
@@ -557,7 +563,7 @@
   function __ovCfg() {
     try {
       let c = JSON.parse(__rdLS(__ovLSK, "null"));
-      return { v: __ovVels.includes(c?.v) ? c.v : 1, voz: typeof c?.voz == "string" ? c.voz : "", fonte: ["ap", "gg"].includes(c?.fonte) ? c.fonte : "el" };
+      return { v: __ovVels.includes(c?.v) ? c.v : 1, voz: typeof c?.voz == "string" ? c.voz : "", fonte: /^(ap|gg\d*)$/.test(c?.fonte) ? c.fonte : "el" };
     } catch {
       return { v: 1, voz: "", fonte: "el" };
     }
@@ -971,7 +977,7 @@
               : `${__ovNomeEl()} nesta leitura: nada novo pedido, o áudio veio do aparelho.`,
           )
         : null,
-      S.el && (S.el === "gg" || __ovGMes(S.el) > 0) ? h("span", { className: "ov-resta" }, __ovGLinha(S.el)) : null,
+      S.el && (__ovEhGg(__ovFonte(S.el)) || __ovGMes(S.el) > 0) ? h("span", { className: "ov-resta" }, __ovGLinha(S.el)) : null,
       h(
         "div",
         { className: "ov-ctl" },
@@ -1032,7 +1038,7 @@
                 h(
                   "option",
                   { key: f.id, value: "@" + f.id },
-                  f.nome + (f.id === "gg" && f.gratis ? ` (grátis até ${__ovCar(f.gratis)} por mês)` : " (paga por uso)"),
+                  f.nome + (__ovEhGg(f) && f.gratis ? ` (grátis até ${__ovCar(f.gratis)} por mês)` : " (paga por uso)"),
                 ),
               ),
               vozes.map((v) => h("option", { key: v.name, value: v.name }, v.name + (__ovSrv.ok ? " (do aparelho)" : ""))),
