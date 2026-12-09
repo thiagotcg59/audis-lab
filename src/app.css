@@ -11750,3 +11750,30 @@ details.me-linhas-w[open] > summary {
   border-radius: 50%;
   background: var(--er);
 }
+
+/* Incidência do ramo (módulo 44): etiqueta pequena, na cor com que o ramo está marcado na imagem do mapa */
+.in-tag {
+  --in: #7c827d;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  padding: 1px 8px;
+  border: 1px solid var(--in);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--in) 14%, #fff);
+  color: color-mix(in srgb, var(--in) 55%, #1d211e);
+  font:
+    600 11px/1.5 Arial,
+    sans-serif;
+  white-space: nowrap;
+}
+.in-tag b {
+  font-weight: 700;
+}
+.in-tag b::before {
+  content: "· ";
+  font-weight: 400;
+}
+.in-lendo {
+  flex-basis: 100%;
+}

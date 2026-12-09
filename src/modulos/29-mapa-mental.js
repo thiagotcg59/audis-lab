@@ -946,6 +946,8 @@
           },
           ed ? "Concluir a edição" : "Corrigir a transcrição",
         ),
+        // número de questões de cada ramo, lido da imagem (módulo 44)
+        ed ? null : h(__INBotao, { map, page }),
       ),
       // escrever e marcar por cima dos ramos (módulo 42)
       ed ? null : h(__CN, { map, page }),
@@ -982,6 +984,7 @@
                   { className: "mm-branch" + (ed ? "" : " rr-t") + (sel === b.id ? " on" : ""), id: "mp-r-" + b.id, ...abre(b.id) },
                   b.t,
                 ),
+                h(__INEtiqueta, { page, ramo: b }),
                 h(__EREtiqueta, { page, ramo: b }),
                 ed
                   ? h(
