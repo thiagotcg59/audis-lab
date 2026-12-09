@@ -62,7 +62,7 @@ src/
     39-pdf-do-assunto.js  PDFs do assunto: leitor e conversa com o Claude
     40-mapa-estudado.js   páginas do mapa estudadas e revisadas, e os gráficos
     43-entendimento-do-ramo.js  entendimento de cada ramo, com sugestão do Claude
-    44-incidencia-do-ramo.js  questões que cobraram cada ramo, lidas da imagem do mapa
+    44-incidencia-do-ramo.js  incidência de cada ramo, pelo relatório em PDF e pela imagem
   90-nucleo-2.js          resto do núcleo: Material, Erros, Professor, Desempenho, Adicionar, rotas
   app.css                 estilos
   index.html              trecho de página publicado no claude.ai

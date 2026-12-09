@@ -1018,6 +1018,7 @@
                     __mpParts(x.x).map((p, q) =>
                       p.g ? h("b", { key: q, className: "mm-ctx" }, p.g) : h(__rdR.Fragment, { key: q }, p.t),
                     ),
+                    h(__INItem, { page, item: x }),
                     ed
                       ? h(
                           "button",
