@@ -113,18 +113,28 @@
     let h = n / 54e3;
     return h < 1 ? Math.round(h * 60) + " min" : Math.round(h) + " h";
   }
-  // linha do leitor com o gasto do mês da voz paga em uso
+  // número curto para o leitor: 1 mil, 4 mi
+  function __ovNumC(n) {
+    if (n < 1e3) return String(Math.round(n));
+    if (n < 1e6) return Math.round(n / 1e3) + " mil";
+    return (Math.round(n / 1e5) / 10).toLocaleString("pt-BR") + " mi";
+  }
+  // gasto do mês da voz paga em uso, curto, para a linha do leitor (a explicação longa fica no title)
   function __ovGLinha(fid) {
     let f = __ovFonte(fid);
     if (!f) return "";
-    let n = __ovGMes(fid),
-      gg = __ovEhGg(f),
-      nome = gg && f.tipo ? "Google " + f.tipo : f.nome; // a cota é do tipo, não de cada voz
-    if (!gg || f.gratis == null) return `${nome} neste mês: ${__ovCar(n)} pedidos por este app.`;
-    if (!f.gratis) return `${nome} neste mês: ${__ovCar(n)}. Esta voz não tem cota grátis: tudo é cobrado.`;
+    let n = __ovGMes(fid);
+    if (!__ovEhGg(f) || f.gratis == null) return `${__ovNumC(n)} no mês`;
+    if (!f.gratis) return `${__ovNumC(n)} no mês, tudo pago`;
     return n <= f.gratis
-      ? `${nome} neste mês: ${__ovNum(n)} de ${__ovCar(f.gratis)} grátis (sobra cerca de ${__ovHoras(f.gratis - n)} de leitura).`
-      : `${nome} neste mês: ${__ovCar(n)}. Passou da cota grátis de ${__ovNum(f.gratis)}: o excedente é cobrado no cartão.`;
+      ? `${__ovNumC(n)} de ${__ovNumC(f.gratis)} grátis no mês (sobra ~${__ovHoras(f.gratis - n)})`
+      : `${__ovNumC(n)} no mês: passou da cota grátis, o excedente é pago`;
+  }
+  function __ovGTitulo(fid) {
+    let f = __ovFonte(fid);
+    if (!f) return "";
+    let nome = __ovEhGg(f) && f.tipo ? "Google " + f.tipo : f.nome; // a cota é do tipo, não de cada voz
+    return `${nome} neste mês: ${__ovCar(__ovGMes(fid))} pedidos por este app.` + (__ovEhGg(f) && f.gratis ? ` Cota grátis: ${__ovCar(f.gratis)} por mês.` : "");
   }
   function __ovTJunta(d) {
     if (!d || typeof d != "object") return;
@@ -567,9 +577,9 @@
   function __ovCfg() {
     try {
       let c = JSON.parse(__rdLS(__ovLSK, "null"));
-      return { v: __ovVels.includes(c?.v) ? c.v : 1, voz: typeof c?.voz == "string" ? c.voz : "", fonte: /^(ap|gg\d*)$/.test(c?.fonte) ? c.fonte : "el" };
+      return { v: __ovVels.includes(c?.v) ? c.v : 1, voz: typeof c?.voz == "string" ? c.voz : "", fonte: /^(ap|gg\d*)$/.test(c?.fonte) ? c.fonte : "el", aj: c?.aj === !0 };
     } catch {
-      return { v: 1, voz: "", fonte: "el" };
+      return { v: 1, voz: "", fonte: "el", aj: !1 };
     }
   }
   function __ovSetCfg(p) {
@@ -952,7 +962,9 @@
       caps = S.de || new Set(S.pars.map((p) => p.cap)).size,
       feito = S.fim ? 1 : f && S.total ? f.a / S.total : 0,
       seg = f && !S.fim ? (S.total - f.a) / (15 * cfg.v) : 0,
-      resta = S.fim ? "Fim da leitura." : seg < 50 ? "menos de 1 min" : `cerca de ${Math.round(seg / 60) || 1} min`,
+      resta = S.fim ? "Fim da leitura" : seg < 50 ? "falta menos de 1 min" : `faltam ${Math.round(seg / 60) || 1} min`,
+      // a voz e o gasto ficam recolhidos atrás do botão de ajustes (preferência em audis:ov)
+      temAj = !!S.el || (__ovSoPagas() ? __ovSrv.fontes.length : vozes.length) > 1,
       css = pid && window.CSS?.escape ? `#${CSS.escape(pid)}{background:#eef1ea;box-shadow:-10px 0 0 #eef1ea,10px 0 0 #eef1ea,-13px 0 0 #516a43;border-radius:2px}` : "";
     return h(
       "div",
@@ -967,6 +979,20 @@
           h("b", null, S.tit),
           par && caps > 1 ? h("small", null, S.rot || "capítulo", " ", par.cap + 1, " de ", caps) : null,
         ),
+        temAj
+          ? h(
+              "button",
+              {
+                type: "button",
+                className: "ov-ic" + (cfg.aj ? " on" : ""),
+                "aria-label": "Voz e gasto",
+                "aria-expanded": cfg.aj,
+                title: "Voz e gasto",
+                onClick: () => (__ovSetCfg({ aj: !cfg.aj }), __ovEmit()),
+              },
+              __ovIc(["M20 7h-9", "M14 17H5", "M10 7a3 3 0 1 1-6 0 3 3 0 0 1 6 0", "M20 17a3 3 0 1 1-6 0 3 3 0 0 1 6 0"]),
+            )
+          : null,
         h(
           "button",
           { type: "button", className: "ov-ic", "aria-label": "Fechar a leitura", onClick: __ovFechar },
@@ -978,19 +1004,27 @@
         { className: "ov-bar", role: "progressbar", "aria-valuemin": 0, "aria-valuemax": 100, "aria-valuenow": Math.round(feito * 100) },
         h("i", { style: { width: feito * 100 + "%" } }),
       ),
-      h("span", { className: "ov-resta" }, S.err || (S.carrega ? "preparando a voz…" : resta)),
+      h(
+        "span",
+        { className: "ov-resta" },
+        S.err || (S.carrega ? "preparando a voz…" : resta),
+        " · hoje ",
+        __ovTMin(__ovTSeg(1)),
+        // a matéria só aparece quando o dia teve áudio de outras também
+        S.disc && __ovTMin(__ovTSeg(1, S.disc)) !== __ovTMin(__ovTSeg(1)) ? ` (${__ovTMin(__ovTSeg(1, S.disc))} nesta matéria)` : "",
+      ),
       S.aviso ? h("span", { className: "ov-resta" }, S.aviso) : null,
-      h("span", { className: "ov-resta" }, "Ouvido hoje: ", __ovTMin(__ovTSeg(1)), S.disc ? ` (${__ovTMin(__ovTSeg(1, S.disc))} nesta matéria)` : ""),
-      S.el && !S.carrega && !S.err
+      cfg.aj && S.el && !S.carrega && !S.err
         ? h(
             "span",
-            { className: "ov-resta" },
-            S.pedidos
-              ? `${__ovNomeEl()} nesta leitura: ${S.pedidos.toLocaleString("pt-BR")} caracteres novos. O que já foi ouvido não gasta.`
-              : `${__ovNomeEl()} nesta leitura: nada novo pedido, o áudio veio do aparelho.`,
+            {
+              className: "ov-gasto",
+              title: `${__ovNomeEl()}: só o texto novo é cobrado; o que já foi ouvido fica guardado no aparelho e não gasta. ${__ovGTitulo(S.el)}`,
+            },
+            `${__ovNumC(S.pedidos || 0)} caracteres nesta leitura`,
+            __ovEhGg(__ovFonte(S.el)) || __ovGMes(S.el) > 0 ? " · " + __ovGLinha(S.el) : "",
           )
         : null,
-      S.el && !S.err && (__ovEhGg(__ovFonte(S.el)) || __ovGMes(S.el) > 0) ? h("span", { className: "ov-resta" }, __ovGLinha(S.el)) : null,
       h(
         "div",
         { className: "ov-ctl" },
@@ -1026,7 +1060,7 @@
           S.dormeMin ? `para em ${S.dormeMin} min` : "sem hora de parar",
         ),
       ),
-      (__ovSoPagas() ? __ovSrv.fontes.length : vozes.length) > 1
+      cfg.aj && (__ovSoPagas() ? __ovSrv.fontes.length : vozes.length) > 1
         ? h(
             "label",
             { className: "ov-voz" },
@@ -1050,14 +1084,14 @@
                 h(
                   "option",
                   { key: f.id, value: "@" + f.id },
-                  f.nome + (__ovEhGg(f) && f.gratis ? ` (grátis até ${__ovCar(f.gratis)} por mês)` : " (paga por uso)"),
+                  f.nome + (__ovEhGg(f) && f.gratis ? ` · ${__ovNumC(f.gratis)} grátis/mês` : " · paga"),
                 ),
               ),
               __ovSoPagas() ? null : vozes.map((v) => h("option", { key: v.name, value: v.name }, v.name)),
             ),
           )
         : !S.el && !vozes.length && speechSynthesis.getVoices().length
-          ? h("span", { className: "ov-resta" }, "Este aparelho não tem voz em português instalada; a leitura pode sair com sotaque.")
+          ? h("span", { className: "ov-resta" }, "Sem voz em português neste aparelho: pode sair com sotaque.")
           : null,
     );
   }
