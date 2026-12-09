@@ -11862,6 +11862,11 @@ details.me-linhas-w[open] > summary {
   content: "· ";
   font-weight: 400;
 }
+/* na aba Explicações, dentro do título do ramo */
+.mx-b h3 .in-tag {
+  margin-left: 8px;
+  vertical-align: 1px;
+}
 .in-lendo {
   flex-basis: 100%;
 }

@@ -7,6 +7,7 @@
   // Sem PDF no assunto vale só a imagem. Nada é estimado: sem número na fonte, fica sem etiqueta.
   // Ao lado do nome do ramo, uma etiqueta pequena na cor do ramo na imagem: "N de TOTAL questões · P%".
   // No fim de cada afirmação, discreto, "Nx" (só pelo relatório).
+  // A etiqueta e o "Nx" aparecem na aba Ramos e na aba Explicações (módulo 41); o botão de calcular, só na aba Ramos.
   // Na tela Mapas, `__INTodos` calcula todas as páginas de todos os mapas, uma de cada vez (`__inTodos`).
   // Guarda na própria página do mapa (coleção "mapas"): inc { at, tot, rt, r, i }, onde tot é o total escrito na imagem
   // (0 se não há), rt o total do relatório (0 se não há), r: { <id do ramo>: { n questões ou p porcentagem,
