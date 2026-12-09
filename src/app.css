@@ -9813,6 +9813,13 @@ a.qd-btn {
     sans-serif;
   color: var(--muted);
 }
+.ov-gasto {
+  font:
+    11px/1.35 Arial,
+    sans-serif;
+  color: var(--muted);
+  margin-top: -4px;
+}
 .ov-bar {
   display: block;
   height: 6px;
