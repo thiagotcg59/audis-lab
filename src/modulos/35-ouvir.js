@@ -573,9 +573,9 @@
   function __ovCfg() {
     try {
       let c = JSON.parse(__rdLS(__ovLSK, "null"));
-      return { v: __ovVels.includes(c?.v) ? c.v : 1, voz: typeof c?.voz == "string" ? c.voz : "", fonte: /^(ap|gg\d*)$/.test(c?.fonte) ? c.fonte : "el" };
+      return { v: __ovVels.includes(c?.v) ? c.v : 1, voz: typeof c?.voz == "string" ? c.voz : "", fonte: /^(ap|gg\d*)$/.test(c?.fonte) ? c.fonte : "el", aj: c?.aj === !0 };
     } catch {
-      return { v: 1, voz: "", fonte: "el" };
+      return { v: 1, voz: "", fonte: "el", aj: !1 };
     }
   }
   function __ovSetCfg(p) {
@@ -950,6 +950,8 @@
       feito = S.fim ? 1 : f && S.total ? f.a / S.total : 0,
       seg = f && !S.fim ? (S.total - f.a) / (15 * cfg.v) : 0,
       resta = S.fim ? "Fim da leitura" : seg < 50 ? "falta menos de 1 min" : `faltam ${Math.round(seg / 60) || 1} min`,
+      // a voz e o gasto ficam recolhidos atrás do botão de ajustes (preferência em audis:ov)
+      temAj = !!S.el || vozes.length + __ovSrv.fontes.length > 1,
       css = pid && window.CSS?.escape ? `#${CSS.escape(pid)}{background:#eef1ea;box-shadow:-10px 0 0 #eef1ea,10px 0 0 #eef1ea,-13px 0 0 #516a43;border-radius:2px}` : "";
     return h(
       "div",
@@ -964,6 +966,20 @@
           h("b", null, S.tit),
           par && caps > 1 ? h("small", null, S.rot || "capítulo", " ", par.cap + 1, " de ", caps) : null,
         ),
+        temAj
+          ? h(
+              "button",
+              {
+                type: "button",
+                className: "ov-ic" + (cfg.aj ? " on" : ""),
+                "aria-label": "Voz e gasto",
+                "aria-expanded": cfg.aj,
+                title: "Voz e gasto",
+                onClick: () => (__ovSetCfg({ aj: !cfg.aj }), __ovEmit()),
+              },
+              __ovIc(["M20 7h-9", "M14 17H5", "M10 7a3 3 0 1 1-6 0 3 3 0 0 1 6 0", "M20 17a3 3 0 1 1-6 0 3 3 0 0 1 6 0"]),
+            )
+          : null,
         h(
           "button",
           { type: "button", className: "ov-ic", "aria-label": "Fechar a leitura", onClick: __ovFechar },
@@ -981,10 +997,11 @@
         S.err || (S.carrega ? "preparando a voz…" : resta),
         " · hoje ",
         __ovTMin(__ovTSeg(1)),
-        S.disc ? ` (${__ovTMin(__ovTSeg(1, S.disc))} nesta matéria)` : "",
+        // a matéria só aparece quando o dia teve áudio de outras também
+        S.disc && __ovTMin(__ovTSeg(1, S.disc)) !== __ovTMin(__ovTSeg(1)) ? ` (${__ovTMin(__ovTSeg(1, S.disc))} nesta matéria)` : "",
       ),
       S.aviso ? h("span", { className: "ov-resta" }, S.aviso) : null,
-      S.el && !S.carrega
+      cfg.aj && S.el && !S.carrega
         ? h(
             "span",
             {
@@ -1030,7 +1047,7 @@
           S.dormeMin ? `para em ${S.dormeMin} min` : "sem hora de parar",
         ),
       ),
-      vozes.length + __ovSrv.fontes.length > 1
+      cfg.aj && vozes.length + __ovSrv.fontes.length > 1
         ? h(
             "label",
             { className: "ov-voz" },
