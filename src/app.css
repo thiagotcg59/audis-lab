@@ -11320,11 +11320,14 @@ details.me-linhas-w[open] > summary {
   padding-left: 10px;
 }
 
-/* Caneta (módulo 42): escrever e marcar por cima dos ramos */
-.mp-ramos {
+/* Caneta (módulo 42): escrever e marcar por cima do texto da aba Explicações */
+.rr-pag {
   position: relative;
 }
-.mp-ramos-top,
+/* o que continua clicável com a caneta ligada */
+.rr-pag > .mx-top,
+.rr-pag > .mx-acoes,
+.rr-pag > .mm-btns,
 .cn-barra {
   position: relative;
   z-index: 3;

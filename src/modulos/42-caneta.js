@@ -1,14 +1,18 @@
-  // Caneta (módulo 42): na aba Ramos de uma página de mapa, o aluno escreve e marca por cima do texto, com a caneta
-  // do tablet, o dedo ou o mouse. Ferramentas: caneta, marca-texto e borracha (apaga o traço inteiro).
+  // Caneta (módulo 42): na aba Explicações de uma página de mapa, o aluno escreve e marca por cima do texto, com a
+  // caneta do tablet, o dedo ou o mouse. Ferramentas: caneta, marca-texto e borracha (apaga o traço inteiro).
   // Coleção "tinta", um documento por página de mapa (mesmo id da página): { mid, up, tr: [traço] }.
   // Traço: { a, w, t, c, d, e, o, k }
-  //   a  âncora: "r-<id do ramo>" ou "i-<id da afirmação>" (o elemento "mp-" + a da aba Ramos). O traço fica preso ao
-  //      ramo ou à afirmação mais perto dele e anda junto quando a tela muda (uma explicação abre, outro ramo cresce);
+  //   a  âncora, o bloco de texto da aba Explicações mais perto do traço: "h-" título do ramo, "x-" explicação do
+  //      ramo, "e-" exemplo do ramo (+ id do ramo); "a-" afirmação, "s-" explicação da afirmação, "g-" exemplo da
+  //      afirmação (+ id da afirmação). O traço fica preso a esse bloco e anda junto quando entra texto novo antes
+  //      dele. Traços antigos, feitos quando a caneta ficava na aba Ramos, têm "r-" + id do ramo ou "i-" + id da
+  //      afirmação: continuam valendo e são desenhados no título e na afirmação (__cnMede);
   //   w  largura da âncora quando o traço foi feito: em outra largura de tela o traço é desenhado na mesma proporção;
   //   t  "p" caneta ou "m" marca-texto; c  índice da cor em __cnCores[t]; k  cor escolhida fora da lista ("#rrggbb");
   //   e  espessura em pixels e o  opacidade (só marca-texto); sem eles valem os de __cnPad;
   //   d  pontos a partir do canto da âncora, em meios pixels, cada um como diferença do anterior: "x y dx dy dx dy".
-  // Traço de ramo ou afirmação que não existe mais sai na próxima gravação. O documento não passa de __cnMax.
+  // Traço de bloco que não existe mais (ramo ou afirmação excluídos, explicação apagada) sai na próxima gravação.
+  // O documento não passa de __cnMax.
   var __cnS = { docs: {}, pend: {}, ready: !1, loaded: !1, listeners: new Set(), err: "" };
   // cores novas entram no fim: os traços guardam o índice
   var __cnCores = {
@@ -204,7 +208,7 @@
     }
     return pts.filter((_, i) => fica[i]);
   }
-  // âncora mais perto do meio do traço
+  // âncora mais perto do meio do traço ("r-" e "i-" são só dos traços antigos)
   function __cnAncora(geo, pts) {
     let xs = pts.map((p) => p[0]),
       ys = pts.map((p) => p[1]),
@@ -214,11 +218,54 @@
       melhor = null,
       md = Infinity;
     for (let [id, g] of Object.entries(geo)) {
-      if (!(g.w > 0)) continue;
+      if (!(g.w > 0) || id[0] === "r" || id[0] === "i") continue;
       let d = fora(cy, g.y, g.y + g.h) + fora(cx, g.x, g.x + g.w) * 0.01;
       d < md && ((md = d), (melhor = id));
     }
     return melhor;
+  }
+  // onde está cada âncora dentro da caixa da aba Explicações (ids "mx-" do módulo 41)
+  function __cnMede(box) {
+    let r = box.getBoundingClientRect(),
+      a = {},
+      G = (q) => ({ x: q.left - r.left, y: q.top - r.top, w: q.width, h: q.height });
+    for (let el of box.querySelectorAll('[id^="mx-"]')) {
+      let m = /^mx-([hxeisg])-(.+)$/.exec(el.id);
+      if (!m) continue;
+      let q = el.getBoundingClientRect();
+      if (m[1] === "h") {
+        a["h-" + m[2]] = G(q);
+        // traço antigo: era preso à etiqueta com o nome do ramo; aqui vale o texto do título
+        let rg = document.createRange();
+        rg.selectNodeContents(el);
+        let t = rg.getBoundingClientRect();
+        t.width > 0 && (a["r-" + m[2]] = G(t));
+      } else if (m[1] === "i") {
+        let li = (el.closest("li") || el).getBoundingClientRect(),
+          g = { x: li.left - r.left, y: li.top - r.top, w: li.width, h: q.bottom - li.top };
+        a["a-" + m[2]] = g;
+        // traço antigo: a afirmação da aba Ramos tinha 6 px a mais à esquerda, 8 à direita e 4 em cima
+        a["i-" + m[2]] = { x: g.x - 6, y: g.y - 4, w: g.w + 14, h: g.h + 8 };
+      } else a[m[1] + "-" + m[2]] = G(q);
+    }
+    return a;
+  }
+  // âncoras que existem na página: as dos blocos à vista na aba Explicações e as dos traços antigos
+  function __cnVivos(page) {
+    let v = new Set();
+    for (let b of page.ramos) {
+      let n = __rrNota(page, b);
+      v.add("h-" + b.id).add("r-" + b.id);
+      n.s && v.add("x-" + b.id);
+      n.e && v.add("e-" + b.id);
+      for (let x of b.itens) {
+        let m = __rrNota(page, b, x);
+        v.add("a-" + x.id).add("i-" + x.id);
+        m.s && v.add("s-" + x.id);
+        m.e && v.add("g-" + x.id);
+      }
+    }
+    return v;
   }
   function __CN({ map, page }) {
     let h = __rdR.createElement,
@@ -261,16 +308,10 @@
       let svg = svgRef.current,
         box = svg?.parentElement;
       if (!box) return;
-      let r = box.getBoundingClientRect(),
-        a = {},
+      let a = __cnMede(box),
         k = "";
-      for (let el of box.querySelectorAll('[id^="mp-i-"],[id^="mp-r-"]')) {
-        let q = el.getBoundingClientRect(),
-          g = { x: q.left - r.left, y: q.top - r.top, w: q.width, h: q.height },
-          id = el.id.slice(3);
-        a[id] = g;
+      for (let [id, g] of Object.entries(a))
         k += id + ":" + Math.round(g.x * 2) + "," + Math.round(g.y * 2) + "," + Math.round(g.w * 2) + "," + Math.round(g.h * 2) + "|";
-      }
       setGeo((g) => (g.k === k ? g : { k, a }));
     };
     st.medir = medir;
@@ -308,11 +349,7 @@
       };
     }, []);
     let gravar = (novo, semHist) => {
-      let vivos = new Set();
-      for (let b of page.ramos) {
-        vivos.add("r-" + b.id);
-        for (let x of b.itens) vivos.add("i-" + x.id);
-      }
+      let vivos = __cnVivos(page);
       novo = novo.filter((s) => vivos.has(s.a));
       if (novo.length > atual().length && JSON.stringify(novo).length > __cnMax) {
         setAviso("Esta página já tem anotações demais. Apague algumas para continuar.");
@@ -610,7 +647,7 @@
               { className: "meta cn-dica" },
               dedo === "r"
                 ? "A caneta escreve e o dedo rola a página."
-                : "Escreva por cima do texto. Para rolar a página ou abrir um ramo, toque em Concluir.",
+                : "Escreva por cima do texto. Para rolar a página, toque em Concluir.",
             ),
           )
         : h(

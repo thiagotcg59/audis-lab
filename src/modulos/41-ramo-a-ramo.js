@@ -218,6 +218,8 @@
             : "Ainda não há explicações nesta página.",
       ),
       velha && !busy ? h("p", { className: "mx-aviso" }, "A página mudou depois que a explicação de todos os ramos foi escrita.") : null,
+      // escrever e marcar por cima do texto (módulo 42)
+      h(__CN, { map, page }),
       ramos.map((r) =>
         h(
           "div",

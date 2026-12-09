@@ -949,8 +949,6 @@
         // número de questões de cada ramo, lido da imagem (módulo 44)
         ed ? null : h(__INBotao, { map, page }),
       ),
-      // escrever e marcar por cima dos ramos (módulo 42)
-      ed ? null : h(__CN, { map, page }),
       page.ramos.map((b) =>
         h(
           "div",
