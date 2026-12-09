@@ -1,7 +1,7 @@
-// Função do Vercel: recebe um parágrafo do app publicado e devolve o áudio lido pela ElevenLabs.
-// Variáveis de ambiente no Vercel (Settings › Environment Variables):
-//   ELEVENLABS_API_KEY   chave da API da ElevenLabs
-//   ELEVENLABS_VOICE_ID  id da voz
+// Função do Vercel: recebe um parágrafo do app publicado e devolve o áudio lido pela ElevenLabs ou pelo Google.
+// Variáveis de ambiente no Vercel (Settings › Environment Variables), veja ia/voz.mjs:
+//   ELEVENLABS_API_KEY e ELEVENLABS_VOICE_ID   voz da ElevenLabs
+//   GOOGLE_TTS_API_KEY (e GOOGLE_TTS_VOICE)     voz do Google
 //   AUDIS_SENHA          a mesma senha da IA, digitada no app em "Dados neste aparelho"
 import { senhaConfere } from '../ia/claude.mjs';
 import { pedirVoz, vozConfigurada } from '../ia/voz.mjs';

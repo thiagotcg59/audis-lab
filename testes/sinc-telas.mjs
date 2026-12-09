@@ -15,7 +15,7 @@ const raiz = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const { chromium } = createRequire(import.meta.url)('playwright');
 const FOTOS = process.env.AUDIS_FOTOS || null; // pasta para guardar imagens das telas (opcional)
 const gh = githubSimulado();
-Object.assign(process.env, { AUDIS_GIT_API: await gh.iniciar(), AUDIS_GIT_TOKEN: 'token-de-teste', AUDIS_GIT_REPO: 'aluno/audis-dados', AUDIS_SENHA: 'senha-de-teste', ANTHROPIC_API_KEY: '', ELEVENLABS_API_KEY: '' });
+Object.assign(process.env, { AUDIS_GIT_API: await gh.iniciar(), AUDIS_GIT_TOKEN: 'token-de-teste', AUDIS_GIT_REPO: 'aluno/audis-dados', AUDIS_SENHA: 'senha-de-teste', ANTHROPIC_API_KEY: '', ELEVENLABS_API_KEY: '', GOOGLE_TTS_API_KEY: '' });
 
 await new Promise((ok, no) => spawn(process.execPath, [path.join(raiz, 'scripts/build-pages.mjs')], { stdio: 'ignore' }).on('exit', c => (c ? no(new Error('build-pages falhou')) : ok())));
 const funcoes = { config: (await import('../api/config.js')).default, sinc: (await import('../api/sinc.js')).default };

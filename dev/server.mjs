@@ -8,7 +8,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { montarJs } from '../scripts/build.mjs';
-import { pedirVoz, vozConfigurada, chaveVoz } from '../ia/voz.mjs';
+import { pedirVoz, vozConfigurada, chaveVoz, vozesConfiguradas } from '../ia/voz.mjs';
 import { carregarEnv } from '../sinc/env.mjs';
 import { sincConfigurada } from '../sinc/github.mjs';
 import { pastaLocal, sincronizarPasta } from '../sinc/pasta.mjs';
@@ -138,7 +138,7 @@ const servidor = http.createServer(async (req, res) => {
     if (req.method === 'GET' && p === '/dev/claude-shim.js') return arquivo(res, path.join(raiz, 'dev/claude-shim.js'), 'text/javascript; charset=utf-8');
     if (req.method === 'GET' && p === '/app.js') { if (DIST) return arquivo(res, path.join(raiz, 'dist/app.js'), 'text/javascript; charset=utf-8'); res.writeHead(200, { 'content-type': 'text/javascript; charset=utf-8', 'cache-control': 'no-store' }); return res.end(montarJs()); }
     if (req.method === 'GET' && p === '/app.css') return arquivo(res, path.join(raiz, DIST ? 'dist/app.css' : 'src/app.css'), 'text/css; charset=utf-8');
-    if (req.method === 'GET' && p === '/__config') return json(res, 200, { sample: temIA, images: temIA, ia: temIA ? IA : null, modelos: temIA ? MODELOS[IA] : null, voz: vozConfigurada(), vozChave: vozConfigurada() ? chaveVoz() : null, sinc: sincConfigurada() });
+    if (req.method === 'GET' && p === '/__config') return json(res, 200, { sample: temIA, images: temIA, ia: temIA ? IA : null, modelos: temIA ? MODELOS[IA] : null, voz: vozConfigurada(), vozChave: chaveVoz(), vozes: vozesConfiguradas(), sinc: sincConfigurada() });
     if (req.method === 'GET' && p === '/__db') return json(res, 200, lerColecao(url.searchParams.get('c')));
     if (req.method === 'POST' && (p === '/__db/set' || p === '/__db/delete')) {
       const { path: doc, data } = JSON.parse((await corpo(req)).toString('utf8') || '{}');
@@ -179,7 +179,7 @@ const servidor = http.createServer(async (req, res) => {
 servidor.listen(PORT, '127.0.0.1', () => {
   console.log(`Audis Lab local: http://127.0.0.1:${PORT}${DIST ? '  (servindo dist/)' : ''}`);
   console.log(`Dados: ${DADOS}`);
-  console.log(vozConfigurada() ? 'Voz: ElevenLabs' : 'Voz: a do aparelho (sem ELEVENLABS_API_KEY e ELEVENLABS_VOICE_ID no .env).');
+  console.log(vozConfigurada() ? 'Voz: ' + vozesConfiguradas().map(v => v.nome).join(' e ') + ', além da do aparelho' : 'Voz: a do aparelho (sem ELEVENLABS_API_KEY e ELEVENLABS_VOICE_ID nem GOOGLE_TTS_API_KEY no .env).');
   console.log(sincConfigurada() ? `Sincronização: ligada (${process.env.AUDIS_GIT_REPO})` : 'Sincronização: desligada (sem AUDIS_GIT_TOKEN e AUDIS_GIT_REPO no .env).');
   console.log(temIA ? `IA: ${IA} (${MODELOS[IA].default})` : 'IA: desligada (sem chave no .env). Recursos com o Claude ficam escondidos.');
 });
