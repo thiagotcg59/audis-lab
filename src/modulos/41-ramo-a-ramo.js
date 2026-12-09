@@ -142,6 +142,7 @@
       n.e ? h("p", { id: "rr-e-" + id, className: "mx-ex" }, h("span", { className: "small-label" }, "EXEMPLO"), n.e) : null,
       be ? h("div", { className: "qd-reading", role: "status" }, h("span", { className: "qd-spin" }), "✦ O Claude está escrevendo o exemplo…") : null,
       err ? h("p", { className: "understood-error", role: "alert" }, err) : null,
+      item ? null : h(__EREntendi, { key: ramo.id, map, page, ramo, ia }),
     );
   }
   // atributos que fazem do nome do ramo ou da afirmação um botão que abre e fecha as opções

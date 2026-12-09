@@ -11624,3 +11624,115 @@ details.me-linhas-w[open] > summary {
     border-radius: 14px;
   }
 }
+
+/* Entendimento do ramo (módulo 43). Cores do entendimento: verde, âmbar e vermelho, as mesmas dos grifos */
+.er {
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  max-width: 760px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+}
+.er textarea {
+  align-self: stretch;
+  min-height: 84px;
+  resize: vertical;
+  padding: 10px 12px;
+  border: 1px solid #cfd5c7;
+  border-radius: 10px;
+  background: #fff;
+  color: var(--ink);
+  font:
+    16px/1.5 Arial,
+    sans-serif;
+}
+.er-ops {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.er-op {
+  --er: #3d8b57;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 7px 14px 7px 10px;
+  border: 1.5px solid #cfd5c7;
+  border-radius: 999px;
+  background: #fff;
+  color: #35432e;
+  font:
+    600 13px Arial,
+    sans-serif;
+  cursor: pointer;
+}
+.er-sug {
+  --er: #3d8b57;
+}
+.er-op.p,
+.er-tag.p,
+.er-sug.p {
+  --er: #c99a2e;
+}
+.er-op.n,
+.er-tag.n,
+.er-sug.n {
+  --er: #c4473a;
+}
+.er-op i {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  border: 2px solid var(--er);
+  border-radius: 50%;
+}
+.er-op.on {
+  border-color: var(--er);
+  background: color-mix(in srgb, var(--er) 16%, #fff);
+  color: var(--ink);
+}
+.er-op.on i {
+  background: var(--er);
+}
+.er-op.sug {
+  border-style: dashed;
+  border-color: var(--er);
+}
+.er-op small {
+  font-weight: 400;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+.rr p.er-sug {
+  align-self: stretch;
+  padding: 9px 12px;
+  border-left: 3px solid var(--er);
+  border-radius: 0 8px 8px 0;
+  background: color-mix(in srgb, var(--er) 9%, #fff);
+  font-size: 14.5px;
+}
+.er-tag {
+  --er: #3d8b57;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: 8px;
+  font:
+    600 12px Arial,
+    sans-serif;
+  color: var(--ink);
+  white-space: nowrap;
+}
+.er-tag::before {
+  content: "";
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--er);
+}
