@@ -11854,3 +11854,29 @@ details.me-linhas-w[open] > summary {
 .in-fonte {
   font-size: 12px;
 }
+.in-todos {
+  margin-top: 16px;
+  max-width: 760px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+}
+.in-todos p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.in-todos-and {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  font-size: 14px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}

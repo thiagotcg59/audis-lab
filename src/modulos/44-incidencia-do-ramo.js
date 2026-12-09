@@ -7,6 +7,7 @@
   // Sem PDF no assunto vale só a imagem. Nada é estimado: sem número na fonte, fica sem etiqueta.
   // Ao lado do nome do ramo, uma etiqueta pequena na cor do ramo na imagem: "N de TOTAL questões · P%".
   // No fim de cada afirmação, discreto, "Nx" (só pelo relatório).
+  // Na tela Mapas, `__INTodos` calcula todas as páginas de todos os mapas, uma de cada vez (`__inTodos`).
   // Guarda na própria página do mapa (coleção "mapas"): inc { at, tot, rt, r, i }, onde tot é o total escrito na imagem
   // (0 se não há), rt o total do relatório (0 se não há), r: { <id do ramo>: { n questões ou p porcentagem,
   // c cor #rrggbb ou "", f fonte "pdf" ou "img" } } e i: { <id da afirmação>: vezes, pelo relatório }.
@@ -22,6 +23,9 @@
   // PDFs do assunto que têm texto, com o relatório de estudo primeiro (ele fala de incidência e usa "12x")
   async function __inPdfs(map) {
     if (!map.ci) return [];
+    // a lista de PDFs pode ainda estar chegando do banco
+    __pfInit();
+    for (let i = 0; !__pfStore.loaded && i < 50; i++) await new Promise((r) => setTimeout(r, 100));
     let out = [];
     for (let p of __pfDoAssunto(map.ci)) {
       if (!(p.tx > 0)) continue;
@@ -81,15 +85,16 @@
     // um total menor que o maior ramo foi lido errado: vale a soma dos ramos
     return { tot: tot != null && tot >= Math.max(0, ...ns) && tot > 0 ? Math.round(tot) : 0, r };
   }
+  // devolve "ok", "nada" (nenhuma fonte traz número para a página) ou "erro"
   async function __inCalcular(mid, pid) {
-    if (__inS.busy[pid]) return;
+    if (__inS.busy[pid]) return "erro";
     __inS.busy[pid] = !0;
     delete __inS.err[pid];
     __mpEmit();
     try {
       let map = __mpStore.items[mid],
         page = map?.pags.find((p) => p.id === pid);
-      if (!page?.ramos?.length) return;
+      if (!page?.ramos?.length) return "nada";
       let sm = __qdStore.sample || (await ka("sample"));
       if (!sm) throw { code: "unavailable" };
       let caps = __qdStore.caps;
@@ -122,6 +127,7 @@
           so = (o, vivos) => Object.fromEntries(Object.entries(o).filter(([i]) => vivos.has(i)));
         return { ...p, inc: { at: __qdNow(), tot: img?.tot || 0, rt: pdf?.rt || 0, r: so(r, ramos), i: so(it, itens) } };
       });
+      return "ok";
     } catch (e) {
       __inS.err[pid] =
         e?.code === "in_nada"
@@ -129,10 +135,108 @@
             ? "Não achei a incidência destes ramos no relatório nem na imagem."
             : "Não achei número de questões nos ramos desta imagem."
           : __qdErr(e);
+      return e?.code === "in_nada" ? "nada" : "erro";
     } finally {
       delete __inS.busy[pid];
       __mpEmit();
     }
+  }
+  // --- todos os mapas de uma vez (tela Mapas) ---
+  // Serve para calcular no computador, onde estão os PDFs: o resultado fica gravado nos mapas e vai para os outros
+  // aparelhos pela sincronização, mesmo que o PDF não vá. Uma página de cada vez; dá para parar.
+  function __inPaginas(soFaltam) {
+    let out = [];
+    for (let m of __mpList())
+      for (let p of m.pags) p.ramos?.length && (!soFaltam || !p.inc) && out.push({ mid: m.id, pid: p.id, nome: m.nome || "Mapa mental" });
+    return out;
+  }
+  async function __inTodos(soFaltam) {
+    if (__inS.lote?.on) return;
+    let fila = __inPaginas(soFaltam),
+      L = (__inS.lote = { on: !0, parar: !1, i: 0, total: fila.length, ok: 0, nada: 0, erro: 0, nome: "", msg: "" }),
+      seguidos = 0;
+    __mpEmit();
+    for (let x of fila) {
+      if (L.parar) break;
+      L.nome = x.nome;
+      __mpEmit();
+      let r = await __inCalcular(x.mid, x.pid);
+      L.i++;
+      L[r]++;
+      seguidos = r === "erro" ? seguidos + 1 : 0;
+      // três falhas seguidas: o Claude não está respondendo; não adianta gastar a fila inteira
+      if (seguidos >= 3) {
+        L.msg = "Parei: o Claude não respondeu em três páginas seguidas. Tente de novo mais tarde.";
+        break;
+      }
+    }
+    L.on = !1;
+    __mpEmit();
+  }
+  function __INTodos() {
+    __pfUse();
+    let h = __rdR.createElement,
+      [conf, setConf] = __rdR.useState(!1),
+      L = __inS.lote,
+      todas = __inPaginas(!1),
+      faltam = todas.filter((x) => !__mpStore.items[x.mid]?.pags.find((p) => p.id === x.pid)?.inc).length,
+      P = (n) => (n === 1 ? "1 página" : n + " páginas");
+    if (!__qdStore.sample || !todas.length) return null;
+    return h(
+      "section",
+      { className: "in-todos", "aria-label": "Incidência dos mapas" },
+      h("span", { className: "small-label" }, "INCIDÊNCIA DOS MAPAS"),
+      h(
+        "p",
+        null,
+        todas.length - faltam,
+        " de ",
+        P(todas.length),
+        " com incidência calculada. Calcule no computador, onde estão os PDFs dos relatórios: o resultado fica salvo e vai para o celular e o tablet.",
+      ),
+      L?.on
+        ? h(
+            "div",
+            { className: "in-todos-and", role: "status" },
+            h("span", { className: "qd-spin" }),
+            h("span", null, "Calculando ", Math.min(L.i + 1, L.total), " de ", L.total, " · ", L.nome),
+            h("button", { type: "button", className: "qd-btn", disabled: L.parar, onClick: () => ((L.parar = !0), __mpEmit()) }, L.parar ? "Parando…" : "Parar"),
+          )
+        : conf
+          ? h(
+              "div",
+              { className: "mm-btns" },
+              h("span", { className: "qd-conf" }, "Calcular de novo as ", todas.length, " páginas? As incidências atuais são trocadas. "),
+              h(
+                "button",
+                {
+                  type: "button",
+                  className: "qd-btn pri",
+                  onClick: () => {
+                    setConf(!1);
+                    __inTodos(!1);
+                  },
+                },
+                "Calcular todas",
+              ),
+              h("button", { type: "button", className: "qd-btn", onClick: () => setConf(!1) }, "Cancelar"),
+            )
+          : h(
+              "div",
+              { className: "mm-btns" },
+              faltam ? h("button", { type: "button", className: "qd-btn pri", onClick: () => __inTodos(!0) }, "✦ Calcular ", faltam === todas.length ? "todas as " + P(faltam) : "as " + P(faltam) + " que faltam") : null,
+              faltam < todas.length ? h("button", { type: "button", className: faltam ? "text-link" : "qd-btn", onClick: () => setConf(!0) }, "Calcular todas de novo") : null,
+            ),
+      L && !L.on && L.i
+        ? h(
+            "p",
+            { className: "meta" },
+            L.msg ? L.msg + " " : L.parar ? "Parado. " : "Pronto. ",
+            [L.ok ? P(L.ok) + " com incidência" : "", L.nada ? P(L.nada) + " sem número no relatório nem na imagem" : "", L.erro ? P(L.erro) + " com falha" : ""].filter(Boolean).join(", "),
+            ".",
+          )
+        : null,
+    );
   }
   // incidência de um ramo: { n, tot, pct, c, f }, ou null se nenhuma fonte traz o número dele
   function __inDe(page, rid) {
