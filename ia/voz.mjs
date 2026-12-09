@@ -135,7 +135,8 @@ async function pedirGoogle(texto, { nome, modelo, estilo, idioma }, signal) {
     r = await fetch(`${BASE_GG()}/v1/text:synthesize`, {
       method: 'POST', signal,
       headers: { 'content-type': 'application/json', 'x-goog-api-key': env.GOOGLE_TTS_API_KEY },
-      // 44,1 kHz como a ElevenLabs: o silêncio que mantém a página viva no celular (módulo 35) usa o mesmo padrão
+      // pede 44,1 kHz, mas as vozes novas (Chirp 3 HD, Gemini) podem devolver 24 kHz mesmo assim: o app lê a taxa
+      // do áudio que chega e ajusta o silêncio que mantém a página viva no celular (módulo 35, __ovHz)
       body: JSON.stringify({ input, voice, audioConfig: { audioEncoding: 'MP3', sampleRateHertz: 44100 } }),
     });
   } catch (e) {

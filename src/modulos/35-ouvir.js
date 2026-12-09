@@ -19,7 +19,7 @@
     __ovVels = [0.8, 1, 1.25, 1.5, 1.75, 2],
     __ovSonos = [0, 15, 30, 60];
   // fontes: as vozes pagas ligadas no servidor, [{ id: "el" | "gg" | "gg2"…, nome, chave, tipo?, gratis? }]
-  var __ovSrv = { ok: null, p: null, fontes: [], cache: new Map() };
+  var __ovSrv = { ok: null, p: null, fontes: [], cache: new Map(), hz: new Map() };
   var __ovGuarda = "audis-voz-v1",
     __ovGuardaMax = 1500;
   var __ovMudo = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=";
@@ -473,6 +473,25 @@
       } catch {}
     return b;
   }
+  // taxa de amostragem (Hz) de um áudio MP3 ou WAV, lida do começo do arquivo; 0 se não der para saber
+  async function __ovHz(blob) {
+    try {
+      let b = new Uint8Array(await blob.slice(0, 65536).arrayBuffer()),
+        i = 0;
+      if (b[0] === 0x52 && b[1] === 0x49 && b[2] === 0x46 && b[3] === 0x46) return new DataView(b.buffer).getUint32(24, !0) || 0;
+      // etiqueta ID3 antes do som
+      b[0] === 0x49 && b[1] === 0x44 && b[2] === 0x33 && (i = 10 + ((b[6] & 127) << 21) + ((b[7] & 127) << 14) + ((b[8] & 127) << 7) + (b[9] & 127));
+      for (; i + 3 < b.length; i++) {
+        if (b[i] !== 255 || (b[i + 1] & 0xe6) !== 0xe2) continue; // início de um quadro MPEG, camada 3
+        let ver = (b[i + 1] >> 3) & 3,
+          taxa = b[i + 2] >> 4,
+          k = (b[i + 2] >> 2) & 3;
+        if (ver === 1 || taxa === 0 || taxa === 15 || k === 3) continue;
+        return [44100, 48000, 32000][k] / (ver === 3 ? 1 : ver === 2 ? 2 : 4);
+      }
+    } catch {}
+    return 0;
+  }
   // devolve o endereço local do áudio de um trecho na voz paga em uso (um pedido por trecho enquanto a leitura está aberta)
   function __ovBusca(x) {
     let c = __ovSrv.cache,
@@ -482,7 +501,12 @@
       c.set(
         k,
         __ovAudioDe(x, fid)
-          .then((b) => URL.createObjectURL(b))
+          .then(async (b) => {
+            let u = URL.createObjectURL(b),
+              hz = await __ovHz(b);
+            hz && __ovSrv.hz.set(u, hz);
+            return u;
+          })
           .catch((e) => {
             c.delete(k);
             throw e;
@@ -502,10 +526,12 @@
         S.vivo && !S.vivo.paused && S.vivo.pause();
         return;
       }
-      if (!S.vivo) {
-        // WAV de 44,1 kHz, 16 bits, mono: o mesmo padrão do áudio da ElevenLabs (mp3_44100). Com um silêncio de
-        // 8 kHz, o celular baixava a qualidade de tudo o que tocava junto, e a voz saía abafada.
-        let n = 44100 * 2 * 10,
+      // WAV de 16 bits, mono, na mesma taxa de amostragem do áudio da voz (S.vivoHz, veja __ovHz). Com taxas
+      // diferentes tocando juntas, o celular mistura mal as duas: com um silêncio de 8 kHz a voz da ElevenLabs
+      // saía abafada, e com o de 44,1 kHz as vozes do Google que vêm em 24 kHz saíam com ruído.
+      let hz = S.vivoHz || 44100;
+      if (!S.vivo || S.vivoFeito !== hz) {
+        let n = hz * 2 * 10,
           b = new Uint8Array(44 + n),
           d = new DataView(b.buffer),
           txt = (o, t) => [...t].forEach((c, i) => (b[o + i] = c.charCodeAt(0)));
@@ -515,14 +541,20 @@
         d.setUint32(16, 16, !0);
         d.setUint16(20, 1, !0);
         d.setUint16(22, 1, !0);
-        d.setUint32(24, 44100, !0);
-        d.setUint32(28, 88200, !0);
+        d.setUint32(24, hz, !0);
+        d.setUint32(28, hz * 2, !0);
         d.setUint16(32, 2, !0);
         d.setUint16(34, 16, !0);
         txt(36, "data");
         d.setUint32(40, n, !0);
-        S.vivo = new Audio(URL.createObjectURL(new Blob([b], { type: "audio/wav" })));
+        // o mesmo <audio> troca de arquivo: ele já foi liberado pelo toque do aluno
+        let velho = S.vivoUrl;
+        S.vivoUrl = URL.createObjectURL(new Blob([b], { type: "audio/wav" }));
+        S.vivo ||= new Audio();
         S.vivo.loop = !0;
+        S.vivo.src = S.vivoUrl;
+        S.vivoFeito = hz;
+        velho && URL.revokeObjectURL(velho);
       }
       S.vivo.paused && S.vivo.play().catch(() => {});
     } catch {}
@@ -760,6 +792,12 @@
         if (g !== S.gen) return;
         S.carrega = !1;
         S.auI = i;
+        // o silêncio de fundo passa a tocar na taxa deste áudio, antes de a voz começar
+        let hz = __ovSrv.hz.get(url);
+        if (hz && hz !== S.vivoHz) {
+          S.vivoHz = hz;
+          S.play && __ovVivo(!0);
+        }
         a.src = url;
         a.playbackRate = __ovCfg().v;
         __ovLigar(a, g);
@@ -896,6 +934,7 @@
     }
     __ovSrv.cache.forEach((u) => u.then((x) => URL.revokeObjectURL(x)).catch(() => {}));
     __ovSrv.cache.clear();
+    __ovSrv.hz.clear();
     try {
       __ovAp() && speechSynthesis.cancel();
     } catch {}
