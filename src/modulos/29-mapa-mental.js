@@ -885,6 +885,14 @@
       [ren, setRen] = __rdR.useState(null),
       // ramo ou afirmação com as opções abertas (módulo 41)
       [sel, setSel] = __rdR.useState(""),
+      // "mostrar todas": abre as opções de todo ramo e afirmação que já tem explicação ou exemplo
+      [tudo, setTudo] = __rdR.useState(!1),
+      temNota = (b, x) => {
+        let n = __rrNota(page, b, x);
+        return !!(n.s || n.e);
+      },
+      notas = !ed && page.ramos.some((b) => temNota(b) || b.itens.some((x) => temNota(b, x))),
+      aberto = (b, x) => !ed && (sel === (x || b).id || (tudo && temNota(b, x))),
       abre = (id) => (ed ? {} : __rrToque(sel === id, () => setSel(sel === id ? "" : id))),
       upd = (fn) => __mpUpdPage(map.id, page.id, fn),
       dropKeys = (mst, iid) => Object.fromEntries(Object.entries(mst || {}).filter(([k]) => !k.startsWith(iid + "|")));
@@ -930,6 +938,23 @@
         { className: "mp-ramos-top" },
         h("span", { className: "small-label" }, "RAMOS E LACUNAS"),
         ed ? null : h("span", { className: "meta rr-dica" }, "Toque num ramo ou numa afirmação para explicar, ver um exemplo ou ouvir."),
+        notas
+          ? h(
+              "button",
+              {
+                type: "button",
+                className: "text-link",
+                "aria-pressed": tudo,
+                onClick: () => {
+                  // mostrar ou minimizar tudo vale também para o que foi minimizado um a um
+                  __rrS.min = {};
+                  setSel("");
+                  setTudo(!tudo);
+                },
+              },
+              tudo ? "Minimizar as explicações" : "Mostrar as explicações",
+            )
+          : null,
         h(
           "button",
           {
@@ -975,7 +1000,7 @@
                 { className: "mp-ramo-h" },
                 h(
                   "span",
-                  { className: "mm-branch" + (ed ? "" : " rr-t") + (sel === b.id ? " on" : ""), id: "mp-r-" + b.id, ...abre(b.id) },
+                  { className: "mm-branch" + (ed ? "" : " rr-t") + (aberto(b) ? " on" : ""), id: "mp-r-" + b.id, ...abre(b.id) },
                   b.t,
                 ),
                 ed
@@ -986,7 +1011,7 @@
                     )
                   : null,
               ),
-          !ed && sel === b.id ? h(__RRAcoes, { map, page, ramo: b }) : null,
+          aberto(b) ? h(__RRAcoes, { map, page, ramo: b }) : null,
           h(__MPSubs, { map, ramo: b }),
           h(
             "ul",
@@ -1005,7 +1030,7 @@
                   )
                 : h(
                     "li",
-                    { key: x.id, id: "mp-i-" + x.id, className: (ed ? "" : "rr-t") + (sel === x.id ? " on" : ""), ...abre(x.id) },
+                    { key: x.id, id: "mp-i-" + x.id, className: (ed ? "" : "rr-t") + (aberto(b, x) ? " on" : ""), ...abre(x.id) },
                     x.m ? h("span", { className: "mm-mark" }, __mpMarks[x.m]) : null,
                     __mpParts(x.x).map((p, q) =>
                       p.g ? h("b", { key: q, className: "mm-ctx" }, p.g) : h(__rdR.Fragment, { key: q }, p.t),
@@ -1021,7 +1046,7 @@
                           "editar",
                         )
                       : null,
-                    !ed && sel === x.id ? h(__RRAcoes, { map, page, ramo: b, item: x }) : null,
+                    aberto(b, x) ? h(__RRAcoes, { map, page, ramo: b, item: x }) : null,
                   ),
             ),
             item && item.novo && item.rid === b.id

@@ -11345,6 +11345,10 @@ details.me-linhas-w[open] > summary {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
+  align-items: center;
+}
+.rr-btns .text-link {
+  margin-left: 4px;
 }
 .rr .qd-btn {
   white-space: normal;

@@ -6,7 +6,8 @@
   // s a explicação simples e e o exemplo.
   // Ids para o leitor destacar o trecho: na aba Ramos, rr-s- e rr-e- + id; na aba Explicações, mx-h-, mx-x-, mx-e-
   // (ramo) e mx-i-, mx-s-, mx-g- (afirmação).
-  var __rrS = { busy: {}, err: {} };
+  // min: ramos e afirmações com a explicação e o exemplo minimizados (só nesta visita)
+  var __rrS = { busy: {}, err: {}, min: {} };
   function __rrSig(ramo, item) {
     return __rdHash(
       item ? "i|" + item.x + (item.m || "") : "r|" + ramo.t + "~" + ramo.itens.map((x) => x.x + (x.m || "")).join("~"),
@@ -45,6 +46,7 @@
     if (__rrS.busy[k]) return;
     __rrS.busy[k] = !0;
     delete __rrS.err[id];
+    delete __rrS.min[id];
     __mpEmit();
     try {
       let map = __mpStore.items[mid],
@@ -78,14 +80,17 @@
     }
   }
   // parágrafos para ouvir um ramo ou uma afirmação na aba Ramos, com o que o Claude já escreveu sobre ele
-  function __rrOuvir(page, ramo, item) {
+  // (so: só a explicação e o exemplo)
+  function __rrOuvir(page, ramo, item, so) {
     let n = __rrNota(page, ramo, item),
       id = item ? item.id : ramo.id,
       P = (pid, x) => ({ id: pid, cap: 0, pg: page.id, x });
     return [
-      ...(item
-        ? [P("mp-i-" + item.id, __rrFalado(item))]
-        : [P("mp-r-" + ramo.id, ramo.t + "."), ...ramo.itens.map((x) => P("mp-i-" + x.id, __rrFalado(x)))]),
+      ...(so
+        ? []
+        : item
+          ? [P("mp-i-" + item.id, __rrFalado(item))]
+          : [P("mp-r-" + ramo.id, ramo.t + "."), ...ramo.itens.map((x) => P("mp-i-" + x.id, __rrFalado(x)))]),
       ...(n.s ? [P("rr-s-" + id, "Explicação. " + n.s)] : []),
       ...(n.e ? [P("rr-e-" + id, "Exemplo. " + n.e)] : []),
     ];
@@ -110,6 +115,8 @@
       bs = !!__rrS.busy[id + "|s"],
       be = !!__rrS.busy[id + "|e"],
       err = __rrS.err[id] || "",
+      min = !!__rrS.min[id] && !!(n.s || n.e),
+      quais = n.s && n.e ? "explicação e exemplo" : n.s ? "a explicação" : "o exemplo",
       pedir = (tipo) => __rrGerar(map.id, page.id, ramo.id, item?.id || "", tipo);
     return h(
       "div",
@@ -136,10 +143,37 @@
           { tit: (item ? "Afirmação · " : "Ramo · ") + ramo.t, pars: __rrOuvir(page, ramo, item), disc: map.disc, className: "qd-btn" },
           item ? "Ouvir" : "Ouvir o ramo",
         ),
+        n.s || n.e
+          ? h(
+              __OVBtn,
+              {
+                tit: "Explicação · " + ramo.t,
+                pars: __rrOuvir(page, ramo, item, !0),
+                disc: map.disc,
+                className: "qd-btn",
+              },
+              "Ouvir " + quais,
+            )
+          : null,
+        n.s || n.e
+          ? h(
+              "button",
+              {
+                type: "button",
+                className: "text-link",
+                "aria-expanded": !min,
+                onClick: () => {
+                  __rrS.min[id] = !min;
+                  __mpEmit();
+                },
+              },
+              min ? "Mostrar " + quais : "Minimizar",
+            )
+          : null,
       ),
-      n.s ? h("p", { id: "rr-s-" + id }, n.s) : null,
+      n.s && !min ? h("p", { id: "rr-s-" + id }, n.s) : null,
       bs ? h("div", { className: "qd-reading", role: "status" }, h("span", { className: "qd-spin" }), "✦ O Claude está explicando…") : null,
-      n.e ? h("p", { id: "rr-e-" + id, className: "mx-ex" }, h("span", { className: "small-label" }, "EXEMPLO"), n.e) : null,
+      n.e && !min ? h("p", { id: "rr-e-" + id, className: "mx-ex" }, h("span", { className: "small-label" }, "EXEMPLO"), n.e) : null,
       be ? h("div", { className: "qd-reading", role: "status" }, h("span", { className: "qd-spin" }), "✦ O Claude está escrevendo o exemplo…") : null,
       err ? h("p", { className: "understood-error", role: "alert" }, err) : null,
     );
