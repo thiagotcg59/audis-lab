@@ -1,16 +1,30 @@
   // Caneta (módulo 42): na aba Ramos de uma página de mapa, o aluno escreve e marca por cima do texto, com a caneta
   // do tablet, o dedo ou o mouse. Ferramentas: caneta, marca-texto e borracha (apaga o traço inteiro).
   // Coleção "tinta", um documento por página de mapa (mesmo id da página): { mid, up, tr: [traço] }.
-  // Traço: { a, w, t, c, d }
+  // Traço: { a, w, t, c, d, e, o, k }
   //   a  âncora: "r-<id do ramo>" ou "i-<id da afirmação>" (o elemento "mp-" + a da aba Ramos). O traço fica preso ao
   //      ramo ou à afirmação mais perto dele e anda junto quando a tela muda (uma explicação abre, outro ramo cresce);
   //   w  largura da âncora quando o traço foi feito: em outra largura de tela o traço é desenhado na mesma proporção;
-  //   t  "p" caneta ou "m" marca-texto; c  índice da cor em __cnCores[t];
+  //   t  "p" caneta ou "m" marca-texto; c  índice da cor em __cnCores[t]; k  cor escolhida fora da lista ("#rrggbb");
+  //   e  espessura em pixels e o  opacidade (só marca-texto); sem eles valem os de __cnPad;
   //   d  pontos a partir do canto da âncora, em meios pixels, cada um como diferença do anterior: "x y dx dy dx dy".
   // Traço de ramo ou afirmação que não existe mais sai na próxima gravação. O documento não passa de __cnMax.
   var __cnS = { docs: {}, pend: {}, ready: !1, loaded: !1, listeners: new Set(), err: "" };
-  var __cnCores = { p: ["#22262a", "#1d4fd8", "#d02f2f"], m: ["#ffe14d", "#9be58a", "#ff9ec4"] };
-  var __cnNomes = { p: ["Preto", "Azul", "Vermelho"], m: ["Amarelo", "Verde", "Rosa"] };
+  // cores novas entram no fim: os traços guardam o índice
+  var __cnCores = {
+    p: ["#22262a", "#1d4fd8", "#d02f2f", "#1f8a4c", "#7a3fc4", "#e07a10"],
+    m: ["#ffe14d", "#9be58a", "#ff9ec4", "#8fd3ff", "#ffb86b", "#cbb2ff"],
+  };
+  var __cnNomes = {
+    p: ["Preto", "Azul", "Vermelho", "Verde", "Roxo", "Laranja"],
+    m: ["Amarelo", "Verde", "Rosa", "Azul", "Laranja", "Lilás"],
+  };
+  // Ajustes de cada ferramenta, guardados por aparelho em __cnCfK. reta: marca-texto quase reto vira linha reta;
+  // b.e é o raio da borracha.
+  var __cnPad = { p: { e: 2.2, c: 0, k: "" }, m: { e: 16, o: 0.5, c: 0, k: "", reta: !0 }, b: { e: 9 } };
+  // [mínimo, máximo, passo]
+  var __cnLim = { p: { e: [0.8, 10, 0.2] }, m: { e: [6, 32, 1], o: [0.15, 0.9, 0.05] }, b: { e: [4, 30, 1] } };
+  var __cnCfK = "audis:cn-ajustes";
   var __cnMax = 235e3;
   var __cnLSK = "audis:cn-dedo";
   var __cnCache = new Map();
@@ -20,6 +34,32 @@
         f();
       } catch {}
     });
+  }
+  function __cnHex(k) {
+    return typeof k == "string" && /^#[0-9a-f]{6}$/i.test(k);
+  }
+  function __cnCor(t, s) {
+    return __cnHex(s.k) ? s.k : __cnCores[t][s.c] || __cnCores[t][0];
+  }
+  function __cnNum(v, lim, pad) {
+    v = Number(v);
+    return isFinite(v) && v > 0 ? Math.max(lim[0], Math.min(lim[1], v)) : pad;
+  }
+  function __cnCfg(v) {
+    let o = {};
+    for (let t of ["p", "m", "b"]) {
+      let x = (v && typeof v == "object" && v[t]) || {},
+        d = __cnPad[t];
+      o[t] = { ...d, e: __cnNum(x.e, __cnLim[t].e, d.e) };
+      if (t === "b") continue;
+      o[t].c = __cnCores[t][x.c] ? x.c : 0;
+      o[t].k = __cnHex(x.k) ? x.k : "";
+      if (t === "m") {
+        o[t].o = __cnNum(x.o, __cnLim.m.o, d.o);
+        o[t].reta = x.reta !== !1;
+      }
+    }
+    return o;
   }
   function __cnOk(s) {
     return !!s && typeof s.a == "string" && typeof s.d == "string" && /^-?\d+( -?\d+)+$/.test(s.d) && s.w > 0 && (s.t === "p" || s.t === "m");
@@ -186,7 +226,14 @@
     __cnUse();
     let [on, setOn] = R.useState(!1),
       [fer, setFer] = R.useState("p"),
-      [cor, setCor] = R.useState({ p: 0, m: 0 }),
+      [cf, setCf] = R.useState(() => {
+        try {
+          return __cnCfg(JSON.parse(localStorage.getItem(__cnCfK) || "null"));
+        } catch {
+          return __cnCfg(null);
+        }
+      }),
+      [aj, setAj] = R.useState(!1),
       // dedo: "" ainda não apareceu caneta (o dedo desenha), "r" o dedo rola a página, "d" o dedo desenha
       [dedo, setDedo] = R.useState(() => {
         try {
@@ -206,7 +253,7 @@
       tr = __cnS.docs[page.id] || [],
       atual = () => __cnS.docs[page.id] || [];
     st.fer = fer;
-    st.cor = cor;
+    st.cf = cf;
     st.dedo = dedo;
     st.geo = geo.a;
     st.on = on;
@@ -292,7 +339,7 @@
           let k = g.w / s.w,
             pts = __cnDec(s.d),
             q = [(p[0] - g.x) / k, (p[1] - g.y) / k],
-            raio = (s.t === "m" ? 12 : 9) / k;
+            raio = (st.cf.b.e + (s.e || __cnPad[s.t].e) / 2) / k;
           if (pts.length === 1) return Math.hypot(q[0] - pts[0][0], q[1] - pts[0][1]) > raio;
           for (let i = 1; i < pts.length; i++) if (__cnDist(q, pts[i - 1], pts[i]) <= raio) return !1;
           return !0;
@@ -320,13 +367,15 @@
       } catch {}
       let p = pos(e),
         apaga = st.fer === "b" || e.button === 5 || !!(e.buttons & 32);
-      st.des = { id: e.pointerId, apaga, fer: st.fer, c: st.cor[st.fer] || 0, pts: [p] };
+      st.des = { id: e.pointerId, apaga, fer: st.fer, cf: st.cf[st.fer], pts: [p] };
       setConf(!1);
       if (apaga) apagarEm(p);
       else {
         let v = vivoRef.current;
         v.setAttribute("class", "cn-" + st.des.fer);
-        v.setAttribute("stroke", __cnCores[st.des.fer][st.des.c]);
+        v.setAttribute("stroke", __cnCor(st.des.fer, st.des.cf));
+        v.style.strokeWidth = st.des.cf.e;
+        v.style.opacity = st.des.fer === "m" ? st.des.cf.o : 1;
         v.setAttribute("d", __cnPath(st.des.pts));
       }
     };
@@ -351,7 +400,7 @@
       vivoRef.current.setAttribute("d", "");
       if (d.apaga || cancelou) return;
       let pts = d.pts;
-      if (d.fer === "m") {
+      if (d.fer === "m" && d.cf.reta) {
         // marca-texto quase reto vira uma linha reta
         let xs = pts.map((p) => p[0]),
           ys = pts.map((p) => p[1]),
@@ -370,7 +419,19 @@
       let a = __cnAncora(st.geo, pts),
         g = a && st.geo[a];
       if (!g) return;
-      gravar([...atual(), { a, w: Math.round(g.w * 2) / 2, t: d.fer, c: d.c, d: __cnCod(pts.map(([x, y]) => [x - g.x, y - g.y])) }]);
+      gravar([
+        ...atual(),
+        {
+          a,
+          w: Math.round(g.w * 2) / 2,
+          t: d.fer,
+          c: d.cf.c,
+          ...(d.cf.k ? { k: d.cf.k } : {}),
+          e: d.cf.e,
+          ...(d.fer === "m" ? { o: d.cf.o } : {}),
+          d: __cnCod(pts.map(([x, y]) => [x - g.x, y - g.y])),
+        },
+      ]);
     };
     let desfazer = () => {
       if (!st.hist.length) return;
@@ -391,11 +452,40 @@
       return h("path", {
         key: i,
         className: "cn-" + s.t,
-        stroke: __cnCores[s.t][s.c] || __cnCores[s.t][0],
+        stroke: __cnCor(s.t, s),
+        style: {
+          strokeWidth: __cnNum(s.e, [0.3, 60], __cnPad[s.t].e),
+          ...(s.t === "m" ? { opacity: __cnNum(s.o, [0.05, 1], __cnPad.m.o) } : {}),
+        },
         d: __cnPath(__cnDec(s.d)),
         transform: "translate(" + g.x + " " + g.y + ") scale(" + (k > 0 && isFinite(k) ? k : 1) + ")",
       });
     };
+    let ajusta = (t, v) => {
+      let n = __cnCfg({ ...cf, [t]: { ...cf[t], ...v } });
+      setCf(n);
+      try {
+        localStorage.setItem(__cnCfK, JSON.stringify(n));
+      } catch {}
+    };
+    let regua = (rot, campo, fmt) => {
+      let [min, max, step] = __cnLim[fer][campo];
+      return h(
+        "label",
+        { className: "cn-ctl" },
+        h("span", null, rot),
+        h("input", {
+          type: "range",
+          min,
+          max,
+          step,
+          value: cf[fer][campo],
+          onChange: (e) => ajusta(fer, { [campo]: Number(e.target.value) }),
+        }),
+        h("output", null, fmt(cf[fer][campo])),
+      );
+    };
+    let px = (v) => String(Math.round(v * 10) / 10).replace(".", ",") + " px";
     let bt = (id, rot) =>
       h("button", { type: "button", className: fer === id ? "on" : "", "aria-pressed": fer === id, onClick: () => setFer(id) }, rot);
     return h(
@@ -415,15 +505,30 @@
                     h("button", {
                       key: i,
                       type: "button",
-                      className: "cn-cor" + (cor[fer] === i ? " on" : ""),
+                      className: "cn-cor" + (!cf[fer].k && cf[fer].c === i ? " on" : ""),
                       style: { background: c },
                       "aria-label": __cnNomes[fer][i],
-                      "aria-pressed": cor[fer] === i,
+                      "aria-pressed": !cf[fer].k && cf[fer].c === i,
                       title: __cnNomes[fer][i],
-                      onClick: () => setCor({ ...cor, [fer]: i }),
+                      onClick: () => ajusta(fer, { c: i, k: "" }),
+                    }),
+                  ),
+                  h(
+                    "label",
+                    { className: "cn-cor cn-livre" + (cf[fer].k ? " on" : ""), title: "Outra cor", style: cf[fer].k ? { background: cf[fer].k } : null },
+                    h("input", {
+                      type: "color",
+                      value: __cnCor(fer, cf[fer]),
+                      "aria-label": "Outra cor",
+                      onChange: (e) => ajusta(fer, { k: e.target.value }),
                     }),
                   ),
                 ),
+            h(
+              "button",
+              { type: "button", className: "qd-btn" + (aj ? " cn-aberto" : ""), "aria-expanded": aj, onClick: () => setAj(!aj) },
+              "Ajustes " + (aj ? "▴" : "▾"),
+            ),
             h("button", { type: "button", className: "qd-btn", disabled: !nhist, onClick: desfazer }, "Desfazer"),
             conf
               ? h(
@@ -466,6 +571,40 @@
               },
               "Concluir",
             ),
+            aj
+              ? h(
+                  "div",
+                  { className: "cn-ajustes" },
+                  fer === "b"
+                    ? regua("Tamanho da borracha", "e", px)
+                    : h(
+                        R.Fragment,
+                        null,
+                        regua("Espessura", "e", px),
+                        fer === "m" ? regua("Opacidade", "o", (v) => Math.round(v * 100) + "%") : null,
+                        fer === "m"
+                          ? h(
+                              "label",
+                              { className: "cn-ctl cn-chk" },
+                              h("input", { type: "checkbox", checked: cf.m.reta, onChange: (e) => ajusta("m", { reta: e.target.checked }) }),
+                              "Endireitar o traço",
+                            )
+                          : null,
+                        h(
+                          "svg",
+                          { className: "cn-amostra", viewBox: "0 0 90 36", "aria-hidden": !0 },
+                          h("text", { x: 45, y: 24, textAnchor: "middle" }, "Texto"),
+                          h("path", {
+                            d: fer === "m" ? "M8 19L82 19" : "M8 26Q20 10 32 22T56 20T82 12",
+                            className: "cn-" + fer,
+                            stroke: __cnCor(fer, cf[fer]),
+                            style: { strokeWidth: cf[fer].e, opacity: fer === "m" ? cf.m.o : 1 },
+                          }),
+                        ),
+                      ),
+                  h("button", { type: "button", className: "text-link", onClick: () => ajusta(fer, __cnPad[fer]) }, "Voltar ao padrão"),
+                )
+              : null,
             h(
               "p",
               { className: "meta cn-dica" },
@@ -510,7 +649,7 @@
           onPointerUp: on ? (e) => fim(e, !1) : void 0,
           onPointerCancel: on ? (e) => fim(e, !0) : void 0,
         },
-        h("g", { className: "cn-marca" }, tr.map((s, i) => (s.t === "m" ? traco(s, i) : null))),
+        h("g", null, tr.map((s, i) => (s.t === "m" ? traco(s, i) : null))),
         h("g", null, tr.map((s, i) => (s.t === "p" ? traco(s, i) : null))),
         h("path", { ref: vivoRef, d: "" }),
       ),

@@ -11396,17 +11396,80 @@ details.me-linhas-w[open] > summary {
 .cn-tela.oculto {
   display: none;
 }
-.cn-tela .cn-p {
-  stroke-width: 2.2;
-}
-.cn-tela .cn-m {
-  stroke-width: 16;
+.cn-tela .cn-m,
+.cn-amostra .cn-m {
   stroke-linecap: butt;
-}
-.cn-tela .cn-marca,
-.cn-tela > path.cn-m {
-  opacity: 0.5;
   mix-blend-mode: multiply;
+}
+.cn-cores {
+  flex-wrap: wrap;
+}
+.cn-livre {
+  position: relative;
+  overflow: hidden;
+  background: conic-gradient(#d02f2f, #e0c010, #1f8a4c, #1d4fd8, #7a3fc4, #d02f2f);
+}
+.cn-livre input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.cn-livre:focus-within {
+  outline: 2px solid #35432e;
+  outline-offset: 2px;
+}
+.cn-barra .qd-btn.cn-aberto {
+  background: #f1f4ee;
+}
+.cn-ajustes {
+  flex-basis: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 18px;
+  align-items: center;
+  border-top: 1px solid var(--line);
+  padding-top: 8px;
+}
+.cn-ctl {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font: 600 13px Arial, sans-serif;
+  color: #35432e;
+  min-width: 0;
+}
+.cn-ctl input[type="range"] {
+  width: 130px;
+  max-width: 100%;
+  accent-color: #516a43;
+}
+.cn-ctl output {
+  min-width: 46px;
+  font-weight: 400;
+  color: var(--muted);
+}
+.cn-chk input {
+  width: 18px;
+  height: 18px;
+  accent-color: #516a43;
+}
+.cn-amostra {
+  width: 90px;
+  height: 36px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.cn-amostra text {
+  fill: var(--ink);
+  stroke: none;
+  font: 15px Arial, sans-serif;
 }
 @media (max-width: 700px) {
   /* o menu fica preso no topo da tela */
