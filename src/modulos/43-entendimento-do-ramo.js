@@ -1,4 +1,4 @@
-  // Entendimento do ramo (módulo 42): nas opções de um ramo (aba Ramos de uma página de mapa), o aluno marca se o ramo
+  // Entendimento do ramo (módulo 43): nas opções de um ramo (aba Ramos de uma página de mapa), o aluno marca se o ramo
   // está entendido, parcialmente entendido ou não entendido. Pode escrever, com as palavras dele, o que entendeu:
   // o Claude compara com as afirmações do ramo e sugere uma das três marcas (`__erAvaliar`). Quem decide é o aluno.
   // Guarda na própria página do mapa (coleção "mapas"): ent { <id do ramo>: { v, x, s, c, at } }, onde v é a marca
