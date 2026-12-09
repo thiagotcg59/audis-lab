@@ -8654,11 +8654,6 @@ b.mm-gap.done.n {
 .mp-del {
   color: #b8451a;
 }
-.mp-foot {
-  margin-top: 36px;
-  padding-top: 16px;
-  border-top: 1px solid var(--line);
-}
 @media (max-width: 860px) {
   .mp-new {
     grid-template-columns: minmax(0, 1fr);
@@ -8666,33 +8661,6 @@ b.mm-gap.done.n {
 }
 
 /* Mapas × Material (módulo 30): ligações, espelho, Mapa × banca e atalho no Material */
-.mp-views {
-  display: inline-flex;
-  margin-top: 24px;
-  border: 1px solid #cfd5c7;
-  border-radius: 999px;
-  padding: 3px;
-  background: #fff;
-  max-width: 100%;
-}
-.mp-views button {
-  border: 0;
-  background: none;
-  color: #35432e;
-  border-radius: 999px;
-  padding: 7px 16px;
-  font:
-    600 13px Arial,
-    sans-serif;
-  cursor: pointer;
-}
-.mp-views button.on {
-  background: #35432e;
-  color: #fff;
-}
-.mp-views + .mp-tabs {
-  margin-top: 14px;
-}
 .mp-subs {
   display: flex;
   flex-direction: column;
@@ -8989,13 +8957,6 @@ b.mm-gap.done.n {
 .mp-tabs button.over {
   outline: 2px dashed #35432e;
   outline-offset: 2px;
-}
-.mp-tabs-hint {
-  margin: 8px 0 0;
-  color: #7c827d;
-  font:
-    12px/1.4 Arial,
-    sans-serif;
 }
 
 /* Teoria: um documento por mapa (src/modulos/31-teoria.js) */
@@ -9512,7 +9473,7 @@ a.qd-btn {
 
 /* Mapas: faixa "Teoria desta página" (src/modulos/31-teoria.js, __TEPag) */
 .te-pag {
-  margin: 0 0 14px;
+  margin: 18px 0 0;
   padding: 12px 14px;
   border: 1px solid var(--line);
   border-radius: 12px;
@@ -10096,36 +10057,6 @@ b.mm-gap.done.p {
 }
 
 /* Página do assunto (src/modulos/36-assunto.js) */
-.as-est {
-  margin-top: 20px;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px 16px;
-  align-items: center;
-  justify-content: space-between;
-  padding: 12px 14px;
-  border: 1.5px solid var(--ci);
-  border-radius: 12px;
-  background: color-mix(in srgb, var(--ci) 14%, #fff);
-  color: var(--ink);
-  font:
-    15px/1.4 Arial,
-    sans-serif;
-}
-.as-est.on {
-  background: var(--ci);
-  color: #fff;
-}
-.as-est > span {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-.as-grid {
-  margin-top: 16px;
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-  gap: 12px;
-}
 .as-c {
   min-width: 0;
   display: flex;
@@ -11373,4 +11304,225 @@ details.me-linhas-w[open] > summary {
 .rr-pag .rr {
   border-left: 2px solid #dfead9;
   padding-left: 10px;
+}
+
+/* Tela do mapa enxuta: o que é raro fica em "Mais" (módulo 29) */
+.mp-mais {
+  margin-top: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px 32px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+}
+.mp-mais-g {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.mp-mais-g .meta {
+  margin: 0;
+  font-size: 12.5px;
+}
+.qd-btn.mp-mais-btn.on {
+  background: #edf1e6;
+  border-color: #8fa27f;
+}
+.mp-volta {
+  display: inline-block;
+  margin-top: 18px;
+}
+.qd-empty .qd-btn {
+  margin-top: 10px;
+}
+/* O mapa dentro da página do assunto (`dentro` em __MPMap) */
+.mp-emb {
+  min-width: 0;
+  padding: 16px 18px 18px;
+  border: 1px solid #bfe3df;
+  border-radius: 16px;
+  background: #fff;
+}
+.mp-emb-head {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.mp-emb-head .small-label {
+  color: #006a73;
+}
+.mp-emb-head > p {
+  margin: 0;
+}
+.mp-emb .mp-acts {
+  margin-top: 12px;
+}
+.mp-emb .mp-tabs {
+  margin-top: 16px;
+}
+/* Página do assunto (src/modulos/36-assunto.js): mapa no centro, o resto ao lado */
+.as-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px 20px;
+}
+.as-top .page-intro {
+  min-width: 0;
+  flex: 1 1 420px;
+}
+.as .as-top .page-intro h1 {
+  font-size: 32px;
+  letter-spacing: -0.8px;
+  line-height: 1.2;
+  margin: 8px 0 4px;
+}
+.as-top .page-intro > p {
+  margin: 0;
+}
+.as-tg {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 7px 14px 7px 10px;
+  border: 1.5px solid var(--ci);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ci) 12%, #fff);
+  color: var(--ink);
+  font:
+    600 13px Arial,
+    sans-serif;
+  cursor: pointer;
+}
+.as-tg i {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  border: 1.5px solid #9aa596;
+  border-radius: 5px;
+  background: #fff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font: 700 12px/1 Arial, sans-serif;
+  color: var(--ink);
+}
+.as-tg.on {
+  background: var(--ci);
+  color: #fff;
+}
+.as-tg.on i {
+  border-color: #fff;
+}
+.as-tg.on i::after {
+  content: "✓";
+}
+.as-two {
+  margin-top: 20px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 280px;
+  gap: 24px;
+  align-items: start;
+}
+.as-main {
+  min-width: 0;
+}
+.as-side {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.as-side .as-c {
+  padding: 12px 14px;
+  scroll-margin-top: 12px;
+}
+.as-side .as-c p {
+  font-size: 14px;
+}
+.as-side > div {
+  scroll-margin-top: 12px;
+}
+.as-chips {
+  display: none;
+  gap: 8px;
+  overflow-x: auto;
+  margin-bottom: 12px;
+  padding-bottom: 4px;
+  scrollbar-width: none;
+}
+.as-chips > * {
+  flex: none;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  border: 1px solid #cfd5c7;
+  border-radius: 999px;
+  background: #fff;
+  color: #35432e;
+  padding: 8px 13px;
+  font:
+    600 13px Arial,
+    sans-serif;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.as-chips small {
+  font-weight: 400;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+.as-convite {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 26px 22px;
+  border: 1.5px dashed #9fcfca;
+  border-radius: 16px;
+  background: #f6fbfa;
+}
+.as-convite .small-label {
+  color: #006a73;
+}
+.as-convite b {
+  font:
+    400 22px/1.25 Georgia,
+    "Times New Roman",
+    serif;
+}
+.as-convite p {
+  margin: 0 0 6px;
+  max-width: 520px;
+  color: var(--muted);
+  font-size: 15px;
+}
+@media (max-width: 1180px) {
+  .as-two {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .as-chips {
+    display: flex;
+  }
+  .as-side {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  }
+  .as-side-t {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 640px) {
+  .as .as-top .page-intro h1 {
+    font-size: 26px;
+  }
+  .mp-emb {
+    padding: 12px 12px 14px;
+    border-radius: 14px;
+  }
 }
