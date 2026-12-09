@@ -1,9 +1,8 @@
-  // Explicação simples (módulo 38): no fim dos ramos de uma página de mapa, o Claude explica cada ramo
-  // com palavras fáceis e um exemplo, e a explicação pode ser ouvida (módulo 35).
+  // Explicação simples (módulo 38): o Claude explica cada ramo de uma página de mapa com palavras fáceis e um exemplo.
+  // A tela é a aba Explicações do módulo 41 (__RRPag), que também mostra os textos pedidos ramo a ramo.
   // Fica guardada na própria página do mapa (coleção "mapas"): exp { sig, at, bl: [{ rid, x, e }] },
   // onde rid é o id do ramo, x a explicação e e o exemplo. `sig` é o retrato dos ramos quando ela foi escrita:
   // se a transcrição mudar depois, a tela avisa e oferece refazer.
-  // Os ids dos elementos (mx-h-, mx-x-, mx-e- + id do ramo) servem para o leitor destacar o trecho lido.
   var __mxS = { busy: {}, err: {} };
   function __mxLimpo(v, n) {
     return typeof v == "string" ? v.replace(/\*\*|__|`|^#+\s*/gm, "").replace(/\s+/g, " ").trim().slice(0, n) : "";
@@ -65,118 +64,4 @@
       delete __mxS.busy[pid];
       __mpEmit();
     }
-  }
-  // parágrafos para o leitor: nome do ramo, explicação e exemplo (cap = posição do ramo na explicação)
-  function __mxOuvir(page, blocos) {
-    return blocos.flatMap(({ b, o }, i) => [
-      { id: "mx-h-" + b.id, cap: i, pg: page.id, x: b.t + "." },
-      { id: "mx-x-" + b.id, cap: i, pg: page.id, x: o.x },
-      ...(o.e ? [{ id: "mx-e-" + b.id, cap: i, pg: page.id, x: "Exemplo. " + o.e }] : []),
-    ]);
-  }
-  function __MXExp({ map, page }) {
-    let h = __rdR.createElement,
-      [ia, setIa] = __rdR.useState(!1),
-      [conf, setConf] = __rdR.useState(!1);
-    __rdR.useEffect(() => {
-      let vivo = !0;
-      ka("sample").then((s) => vivo && setIa(!!s));
-      return () => {
-        vivo = !1;
-      };
-    }, []);
-    let exp = page.exp?.bl?.length ? page.exp : null,
-      busy = !!__mxS.busy[page.id],
-      err = __mxS.err[page.id] || "",
-      // só os ramos que ainda existem na página
-      blocos = exp ? exp.bl.map((o) => ({ o, b: page.ramos.find((b) => b.id === o.rid) })).filter((v) => v.b) : [],
-      velha = !!exp && exp.sig !== __mxSig(page);
-    if (!exp && !ia) return null;
-    let lendo = h("div", { className: "qd-reading", role: "status" }, h("span", { className: "qd-spin" }), "✦ O Claude está escrevendo a explicação…");
-    if (!blocos.length)
-      return h(
-        "section",
-        { className: "mx", "aria-label": "Explicação simples" },
-        h("span", { className: "small-label" }, "EXPLICAÇÃO SIMPLES"),
-        busy
-          ? lendo
-          : h(
-              __rdR.Fragment,
-              null,
-              h("p", { className: "mx-intro" }, "O Claude explica esta página com palavras fáceis e um exemplo para cada ramo. Depois dá para ouvir."),
-              h(
-                "button",
-                { type: "button", className: "qd-btn pri", onClick: () => __mxGerar(map.id, page.id) },
-                "✦ Explicar de um jeito simples",
-              ),
-            ),
-        err ? h("p", { className: "understood-error", role: "alert" }, err) : null,
-      );
-    return h(
-      "section",
-      { className: "mx", "aria-label": "Explicação simples" },
-      h(
-        "div",
-        { className: "mx-top" },
-        h("span", { className: "small-label" }, "EXPLICAÇÃO SIMPLES"),
-        h(
-          __OVBtn,
-          {
-            tit: "Explicação · " + (map.nome || "Mapa mental"),
-            pars: __mxOuvir(page, blocos),
-            disc: map.disc,
-            op: { rot: "ramo", de: blocos.length },
-            className: "qd-btn pri",
-          },
-          "Ouvir a explicação",
-        ),
-      ),
-      velha && !busy
-        ? h("p", { className: "mx-aviso" }, "A página mudou depois que esta explicação foi escrita.")
-        : null,
-      blocos.map(({ b, o }) =>
-        h(
-          "div",
-          { key: b.id, className: "mx-b" },
-          h("h3", { id: "mx-h-" + b.id }, b.t),
-          h("p", { id: "mx-x-" + b.id }, o.x),
-          o.e
-            ? h("p", { id: "mx-e-" + b.id, className: "mx-ex" }, h("span", { className: "small-label" }, "EXEMPLO"), o.e)
-            : null,
-        ),
-      ),
-      busy
-        ? lendo
-        : conf
-          ? h(
-              "div",
-              { className: "mm-btns" },
-              h(
-                "button",
-                {
-                  type: "button",
-                  className: "qd-btn danger",
-                  onClick: () => {
-                    setConf(!1);
-                    __mpUpdPage(map.id, page.id, ({ exp, ...p }) => p);
-                  },
-                },
-                "Apagar a explicação",
-              ),
-              h("button", { type: "button", className: "qd-btn", onClick: () => setConf(!1) }, "Cancelar"),
-            )
-          : h(
-              "div",
-              { className: "mx-acoes" },
-              ia
-                ? h(
-                    "button",
-                    { type: "button", className: "text-link", onClick: () => __mxGerar(map.id, page.id, !0) },
-                    "Explicar de novo",
-                  )
-                : null,
-              h("button", { type: "button", className: "text-link", onClick: () => setConf(!0) }, "Apagar"),
-            ),
-      err ? h("p", { className: "understood-error", role: "alert" }, err) : null,
-    );
   }
