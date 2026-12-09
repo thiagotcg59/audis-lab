@@ -11843,3 +11843,14 @@ details.me-linhas-w[open] > summary {
 .in-lendo {
   flex-basis: 100%;
 }
+.in-x {
+  margin-left: 6px;
+  color: var(--muted);
+  font:
+    600 11px Arial,
+    sans-serif;
+  white-space: nowrap;
+}
+.in-fonte {
+  font-size: 12px;
+}
