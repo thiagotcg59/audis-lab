@@ -117,6 +117,8 @@
     return __mpUpd(id, (m) => ({ ...m, pags: m.pags.map((p) => (p.id === pid ? fn(p) : p)) }));
   }
   async function __mpDropImg(p) {
+    // as anotações à caneta da página (módulo 42) vão junto
+    __cnDrop(p.id);
     try {
       if (p.asset) {
         let a = __qdStore.assets || (await ka("assets"));
@@ -945,6 +947,8 @@
           ed ? "Concluir a edição" : "Corrigir a transcrição",
         ),
       ),
+      // escrever e marcar por cima dos ramos (módulo 42)
+      ed ? null : h(__CN, { map, page }),
       page.ramos.map((b) =>
         h(
           "div",
