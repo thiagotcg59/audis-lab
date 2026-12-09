@@ -23,9 +23,10 @@
     p: ["Preto", "Azul", "Vermelho", "Verde", "Roxo", "Laranja"],
     m: ["Amarelo", "Verde", "Rosa", "Azul", "Laranja", "Lilás"],
   };
-  // Ajustes de cada ferramenta, guardados por aparelho em __cnCfK. reta: marca-texto quase reto vira linha reta;
+  // Ajustes de cada ferramenta, guardados por aparelho em __cnCfK. reta: marca-texto quase reto vira linha reta,
+  // encaixada na linha de texto e nas palavras que cobre (__cnGrifo);
   // b.e é o raio da borracha.
-  var __cnPad = { p: { e: 2.2, c: 0, k: "" }, m: { e: 16, o: 0.5, c: 0, k: "", reta: !0 }, b: { e: 9 } };
+  var __cnPad = { p: { e: 2.2, c: 0, k: "" }, m: { e: 18, o: 0.5, c: 0, k: "", reta: !0 }, b: { e: 9 } };
   // [mínimo, máximo, passo]
   var __cnLim = { p: { e: [0.8, 10, 0.2] }, m: { e: [6, 32, 1], o: [0.15, 0.9, 0.05] }, b: { e: [4, 30, 1] } };
   var __cnCfK = "audis:cn-ajustes";
@@ -267,6 +268,48 @@
     }
     return v;
   }
+  // elemento da aba Explicações que corresponde a uma âncora nova ("a-" é o texto da afirmação, id "mx-i-")
+  function __cnEl(a) {
+    return document.getElementById("mx-" + (a[0] === "a" ? "i" : a[0]) + a.slice(1));
+  }
+  // caixas, na tela, das palavras de um bloco de texto (sem o selo e sem a etiqueta "EXEMPLO")
+  function __cnPalavras(el) {
+    let o = [],
+      w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT),
+      r = document.createRange(),
+      n;
+    while ((n = w.nextNode())) {
+      if (n.parentElement?.closest("button, .mm-mark, .small-label")) continue;
+      let re = /\S+/g,
+        m;
+      while ((m = re.exec(n.data))) {
+        r.setStart(n, m.index);
+        r.setEnd(n, m.index + m[0].length);
+        for (let q of r.getClientRects()) q.width > 0 && o.push(q);
+      }
+    }
+    return o;
+  }
+  // Encaixa um grifo reto (de x0 a x1, na altura y, medidos a partir de box) no texto de el: fica no meio da linha
+  // de texto mais perto e vai do começo da primeira à ponta da última palavra coberta. Sem texto por perto, null.
+  function __cnGrifo(el, box, x0, x1, y) {
+    let P = __cnPalavras(el)
+      .map((q) => ({ l: q.left - box.left, r: q.right - box.left, t: q.top - box.top, b: q.bottom - box.top }))
+      .filter((w) => w.r > x0 && w.l < x1);
+    if (!P.length) return null;
+    let meio = (w) => (w.t + w.b) / 2,
+      ref = P.reduce((a, w) => (Math.abs(meio(w) - y) < Math.abs(meio(a) - y) ? w : a));
+    if (Math.abs(meio(ref) - y) > ref.b - ref.t) return null;
+    let sel = P.filter(
+      (w) => Math.abs(meio(w) - meio(ref)) < (ref.b - ref.t) / 2 && Math.min(w.r, x1) - Math.max(w.l, x0) >= 0.35 * (w.r - w.l),
+    );
+    if (!sel.length) return null;
+    return {
+      x0: Math.min(...sel.map((w) => w.l)) - 1.5,
+      x1: Math.max(...sel.map((w) => w.r)) + 1.5,
+      y: (Math.min(...sel.map((w) => w.t)) + Math.max(...sel.map((w) => w.b))) / 2,
+    };
+  }
   function __CN({ map, page }) {
     let h = __rdR.createElement,
       R = __rdR;
@@ -296,6 +339,8 @@
       [nhist, setNhist] = R.useState(0),
       svgRef = R.useRef(null),
       vivoRef = R.useRef(null),
+      // o marca-texto é desenhado numa camada atrás do texto
+      vivoMRef = R.useRef(null),
       st = R.useRef({ hist: [], des: null, ult: { t: 0, tipo: "" } }).current,
       tr = __cnS.docs[page.id] || [],
       atual = () => __cnS.docs[page.id] || [];
@@ -408,7 +453,7 @@
       setConf(!1);
       if (apaga) apagarEm(p);
       else {
-        let v = vivoRef.current;
+        let v = (st.des.v = (st.des.fer === "m" ? vivoMRef : vivoRef).current);
         v.setAttribute("class", "cn-" + st.des.fer);
         v.setAttribute("stroke", __cnCor(st.des.fer, st.des.cf));
         v.style.strokeWidth = st.des.cf.e;
@@ -428,26 +473,27 @@
         d.pts.push(p);
         d.apaga && apagarEm(p);
       }
-      d.apaga || vivoRef.current.setAttribute("d", __cnPath(d.pts));
+      d.apaga || d.v.setAttribute("d", __cnPath(d.pts));
     };
     let fim = (e, cancelou) => {
       let d = st.des;
       if (!d || d.id !== e.pointerId) return;
       st.des = null;
-      vivoRef.current.setAttribute("d", "");
+      d.v?.setAttribute("d", "");
       if (d.apaga || cancelou) return;
-      let pts = d.pts;
+      let pts = d.pts,
+        reto = null;
       if (d.fer === "m" && d.cf.reta) {
         // marca-texto quase reto vira uma linha reta
         let xs = pts.map((p) => p[0]),
           ys = pts.map((p) => p[1]),
           x0 = Math.min(...xs),
           x1 = Math.max(...xs);
-        if (Math.max(...ys) - Math.min(...ys) <= 12 && x1 - x0 >= 24) {
-          let y = ys.reduce((s, v) => s + v, 0) / ys.length;
+        if (Math.max(...ys) - Math.min(...ys) <= 16 && x1 - x0 >= 12) {
+          reto = { x0, x1, y: ys.reduce((s, v) => s + v, 0) / ys.length };
           pts = [
-            [x0, y],
-            [x1, y],
+            [x0, reto.y],
+            [x1, reto.y],
           ];
         }
       }
@@ -456,6 +502,16 @@
       let a = __cnAncora(st.geo, pts),
         g = a && st.geo[a];
       if (!g) return;
+      if (reto) {
+        // e encaixa na linha de texto e nas palavras cobertas
+        let el = __cnEl(a),
+          k = el && __cnGrifo(el, svgRef.current.getBoundingClientRect(), reto.x0, reto.x1, reto.y);
+        k &&
+          (pts = [
+            [k.x0, k.y],
+            [k.x1, k.y],
+          ]);
+      }
       gravar([
         ...atual(),
         {
@@ -624,19 +680,20 @@
                               "label",
                               { className: "cn-ctl cn-chk" },
                               h("input", { type: "checkbox", checked: cf.m.reta, onChange: (e) => ajusta("m", { reta: e.target.checked }) }),
-                              "Endireitar o traço",
+                              "Alinhar ao texto",
                             )
                           : null,
                         h(
                           "svg",
                           { className: "cn-amostra", viewBox: "0 0 90 36", "aria-hidden": !0 },
-                          h("text", { x: 45, y: 24, textAnchor: "middle" }, "Texto"),
+                          fer === "p" ? h("text", { x: 45, y: 24, textAnchor: "middle" }, "Texto") : null,
                           h("path", {
-                            d: fer === "m" ? "M8 19L82 19" : "M8 26Q20 10 32 22T56 20T82 12",
+                            d: fer === "m" ? "M22 19L68 19" : "M8 26Q20 10 32 22T56 20T82 12",
                             className: "cn-" + fer,
                             stroke: __cnCor(fer, cf[fer]),
                             style: { strokeWidth: cf[fer].e, opacity: fer === "m" ? cf.m.o : 1 },
                           }),
+                          fer === "m" ? h("text", { x: 45, y: 24, textAnchor: "middle" }, "Texto") : null,
                         ),
                       ),
                   h("button", { type: "button", className: "text-link", onClick: () => ajusta(fer, __cnPad[fer]) }, "Voltar ao padrão"),
@@ -677,6 +734,12 @@
       __cnS.err ? h("p", { className: "understood-error", role: "alert" }, __cnS.err) : null,
       h(
         "svg",
+        { className: "cn-fundo" + (oculto ? " oculto" : ""), "aria-hidden": !0 },
+        tr.map((s, i) => (s.t === "m" ? traco(s, i) : null)),
+        h("path", { ref: vivoMRef, d: "" }),
+      ),
+      h(
+        "svg",
         {
           ref: svgRef,
           className: "cn-tela" + (on ? " on" + (dedo === "r" ? "" : " dedo") + (fer === "b" ? " borracha" : "") : "") + (oculto ? " oculto" : ""),
@@ -686,7 +749,6 @@
           onPointerUp: on ? (e) => fim(e, !1) : void 0,
           onPointerCancel: on ? (e) => fim(e, !0) : void 0,
         },
-        h("g", null, tr.map((s, i) => (s.t === "m" ? traco(s, i) : null))),
         h("g", null, tr.map((s, i) => (s.t === "p" ? traco(s, i) : null))),
         h("path", { ref: vivoRef, d: "" }),
       ),

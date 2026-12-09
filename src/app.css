@@ -11399,10 +11399,32 @@ details.me-linhas-w[open] > summary {
 .cn-tela.oculto {
   display: none;
 }
-.cn-tela .cn-m,
 .cn-amostra .cn-m {
   stroke-linecap: butt;
-  mix-blend-mode: multiply;
+}
+/* o marca-texto fica atrás do texto: a camada dele vem antes do conteúdo, e o fundo dos exemplos deixa ver através */
+.rr-pag {
+  isolation: isolate;
+}
+.cn-fundo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+  pointer-events: none;
+  fill: none;
+  stroke-linecap: butt;
+  stroke-linejoin: round;
+}
+.cn-fundo.oculto {
+  display: none;
+}
+.rr-pag p.mx-ex {
+  background: rgba(118, 119, 68, 0.06);
+}
+.rr-pag .rr p.mx-ex {
+  background: transparent;
 }
 .cn-cores {
   flex-wrap: wrap;
