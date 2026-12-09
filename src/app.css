@@ -11306,6 +11306,104 @@ details.me-linhas-w[open] > summary {
   padding-left: 10px;
 }
 
+/* Caneta (módulo 42): escrever e marcar por cima dos ramos */
+.mp-ramos {
+  position: relative;
+}
+.mp-ramos-top,
+.cn-barra {
+  position: relative;
+  z-index: 3;
+}
+.cn-barra {
+  align-self: stretch;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.cn-barra:not(.off) {
+  position: sticky;
+  top: 8px;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 8px 10px;
+  box-shadow: 0 2px 10px rgba(48, 54, 49, 0.1);
+}
+.cn-barra .qd-conf {
+  white-space: normal;
+}
+.cn-cores {
+  display: flex;
+  gap: 6px;
+}
+.cn-cor {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 2px solid #fff;
+  box-shadow: 0 0 0 1px #cfd5c7;
+  padding: 0;
+  cursor: pointer;
+}
+.cn-cor.on {
+  box-shadow: 0 0 0 2px #35432e;
+}
+.cn-dica {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 13px;
+}
+.cn-tela {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 2;
+  pointer-events: none;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.cn-tela.on {
+  pointer-events: auto;
+  cursor: crosshair;
+}
+.cn-tela.on.dedo {
+  touch-action: none;
+}
+.cn-tela.on.borracha {
+  cursor: cell;
+}
+.cn-tela.oculto {
+  display: none;
+}
+.cn-tela .cn-p {
+  stroke-width: 2.2;
+}
+.cn-tela .cn-m {
+  stroke-width: 16;
+  stroke-linecap: butt;
+}
+.cn-tela .cn-marca,
+.cn-tela > path.cn-m {
+  opacity: 0.5;
+  mix-blend-mode: multiply;
+}
+@media (max-width: 700px) {
+  /* o menu fica preso no topo da tela */
+  .cn-barra:not(.off) {
+    top: 82px;
+  }
+  .cn-dica {
+    display: none;
+  }
+}
+
 /* Tela do mapa enxuta: o que é raro fica em "Mais" (módulo 29) */
 .mp-mais {
   margin-top: 12px;
