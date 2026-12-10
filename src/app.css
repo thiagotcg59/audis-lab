@@ -11902,3 +11902,43 @@ details.me-linhas-w[open] > summary {
   min-width: 0;
   overflow-wrap: anywhere;
 }
+
+/* Podcast (módulo 45): aba Podcast de uma página de mapa, com o roteiro do episódio */
+.mp-grid.show-pod .mp-img {
+  display: none;
+}
+.pc {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+.pc h3.pc-tit {
+  margin: 0;
+  font:
+    700 17px Arial,
+    sans-serif;
+  color: #35432e;
+  overflow-wrap: anywhere;
+}
+.pc-falas {
+  align-self: stretch;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+.pc-falas li {
+  border-left: 2px solid #35432e;
+  padding-left: 12px;
+  min-width: 0;
+}
+.pc-falas li.b {
+  border-left-color: #cfd5c7;
+}
+.pc-falas .small-label {
+  display: block;
+  margin-bottom: 2px;
+}

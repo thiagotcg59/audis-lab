@@ -63,6 +63,7 @@ src/
     40-mapa-estudado.js   páginas do mapa estudadas e revisadas, e os gráficos
     43-entendimento-do-ramo.js  entendimento de cada ramo, com sugestão do Claude
     44-incidencia-do-ramo.js  incidência de cada ramo, pelo relatório em PDF e pela imagem
+    45-podcast-do-mapa.js  aba Podcast do mapa: um episódio por página, escrito pelo Claude e lido em voz alta
   90-nucleo-2.js          resto do núcleo: Material, Erros, Professor, Desempenho, Adicionar, rotas
   app.css                 estilos
   index.html              trecho de página publicado no claude.ai
