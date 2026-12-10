@@ -238,7 +238,8 @@
         a["h-" + m[2]] = G(q);
         // traço antigo: era preso à etiqueta com o nome do ramo; aqui vale o texto do título
         let rg = document.createRange();
-        rg.selectNodeContents(el);
+        // só o nome do ramo, sem a etiqueta de incidência que vem depois dele
+        rg.selectNodeContents(el.firstChild?.nodeType === 3 ? el.firstChild : el);
         let t = rg.getBoundingClientRect();
         t.width > 0 && (a["r-" + m[2]] = G(t));
       } else if (m[1] === "i") {
@@ -272,14 +273,14 @@
   function __cnEl(a) {
     return document.getElementById("mx-" + (a[0] === "a" ? "i" : a[0]) + a.slice(1));
   }
-  // caixas, na tela, das palavras de um bloco de texto (sem o selo e sem a etiqueta "EXEMPLO")
+  // caixas, na tela, das palavras de um bloco de texto (sem o selo, a etiqueta "EXEMPLO" e a incidência)
   function __cnPalavras(el) {
     let o = [],
       w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT),
       r = document.createRange(),
       n;
     while ((n = w.nextNode())) {
-      if (n.parentElement?.closest("button, .mm-mark, .small-label")) continue;
+      if (n.parentElement?.closest("button, .mm-mark, .small-label, .in-tag, .in-x")) continue;
       let re = /\S+/g,
         m;
       while ((m = re.exec(n.data))) {

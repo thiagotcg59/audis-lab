@@ -6,6 +6,7 @@
   // s a explicação simples e e o exemplo.
   // Ids para o leitor destacar o trecho: na aba Ramos, rr-s- e rr-e- + id; na aba Explicações, mx-h-, mx-x-, mx-e-
   // (ramo) e mx-i-, mx-s-, mx-g- (afirmação).
+  // A aba Explicações mostra também a incidência do módulo 44: a etiqueta ao lado do nome do ramo e o "Nx" da afirmação.
   var __rrS = { busy: {}, err: {} };
   function __rrSig(ramo, item) {
     return __rdHash(
@@ -224,7 +225,8 @@
         h(
           "div",
           { key: r.b.id, className: "mx-b" },
-          h("h3", { id: "mx-h-" + r.b.id }, r.b.t),
+          // o nome do ramo fica sozinho no primeiro nó de texto: a caneta mede por ele (__cnMede); depois, a incidência (módulo 44)
+          h("h3", { id: "mx-h-" + r.b.id }, r.b.t, h(__INEtiqueta, { page, ramo: r.b })),
           r.n.s ? h("p", { id: "mx-x-" + r.b.id }, r.n.s) : null,
           r.n.e ? ex("mx-e-" + r.b.id, r.n.e) : null,
           h(
@@ -239,6 +241,7 @@
                   { id: "mx-i-" + x.id },
                   x.m ? h("span", { className: "mm-mark" }, __mpMarks[x.m]) : null,
                   __mpParts(x.x).map((p, q) => (p.g ? h("b", { key: q, className: "mm-ctx" }, p.g) : h(__rdR.Fragment, { key: q }, p.t))),
+                  h(__INItem, { page, item: x }),
                 ),
                 n.s || n.e
                   ? h("div", { className: "rr" }, n.s ? h("p", { id: "mx-s-" + x.id }, n.s) : null, n.e ? ex("mx-g-" + x.id, n.e) : null)
