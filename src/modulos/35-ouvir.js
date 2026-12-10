@@ -474,9 +474,8 @@
     return b;
   }
   // devolve o endereço local do áudio de um trecho na voz paga em uso (um pedido por trecho enquanto a leitura está aberta)
-  function __ovBusca(x) {
+  function __ovBusca(x, fid = __ovS.el) {
     let c = __ovSrv.cache,
-      fid = __ovS.el,
       k = fid + "|" + x;
     if (!c.has(k))
       c.set(
@@ -726,8 +725,16 @@
     a.ontimeupdate = () => {
       if (g !== S.gen || !(a.duration > 0) || (a.duration - a.currentTime) / (a.playbackRate || 1) > 12) return;
       a.ontimeupdate = null;
-      S.fila[i + 1] && __ovBusca(S.fila[i + 1].x).catch(() => {});
+      S.fila[i + 1] && __ovBusca(S.fila[i + 1].x, __ovFonteDe(S.fila[i + 1])).catch(() => {});
     };
+  }
+  // Segunda voz: um parágrafo com `v` (a fala do segundo apresentador do Podcast, módulo 45) é lido por outra voz.
+  // Voz paga: outra voz da mesma conta de gasto (mesma cota), se houver; senão, a mesma voz.
+  function __ovFonteDe(f) {
+    let S = __ovS;
+    if (!S.pars[f.p]?.v) return S.el;
+    let conta = __ovGConta(S.el);
+    return (__ovSrv.fontes.find((o) => o.id !== S.el && __ovGConta(o.id) === conta) || { id: S.el }).id;
   }
   // a voz paga falhou: para no mesmo parágrafo e avisa; tocar de novo tenta outra vez a mesma voz
   // (a voz do aparelho não entra no lugar: onde há voz paga, ela não é usada)
@@ -755,7 +762,7 @@
     let i = S.i;
     S.carrega = !0;
     __ovEmit();
-    __ovBusca(f.x)
+    __ovBusca(f.x, __ovFonteDe(f))
       .then((url) => {
         if (g !== S.gen) return;
         S.carrega = !1;
@@ -793,6 +800,11 @@
       u = new SpeechSynthesisUtterance(f.x);
     u.lang = voz ? voz.lang : "pt-BR";
     voz && (u.voice = voz);
+    if (S.pars[f.p]?.v) {
+      // voz do aparelho: outra voz do mesmo idioma, se houver; senão, a mesma voz num tom mais grave
+      let outra = voz ? vozes.find((v) => v !== voz && v.lang === voz.lang) : null;
+      outra ? (u.voice = outra) : (u.pitch = 0.75);
+    }
     u.rate = cfg.v;
     u.onend = () => {
       if (g !== S.gen) return;

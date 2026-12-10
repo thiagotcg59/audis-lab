@@ -1206,7 +1206,8 @@
       lendoPar = __ovS.on ? __ovS.pars[__ovS.fila[__ovS.i]?.p] : null,
       lendo = lendoPar?.pg || "",
       // os trechos da aba Explicações têm ids que começam com "mx-"
-      lendoLado = /^mx-/.test(lendoPar?.id || "") ? "exp" : "ramos";
+      // e os do Podcast (módulo 45), com "pc-"
+      lendoLado = /^mx-/.test(lendoPar?.id || "") ? "exp" : /^pc-/.test(lendoPar?.id || "") ? "pod" : "ramos";
     __rdR.useEffect(() => {
       if (!lendo || !__ovS.play) return;
       setPid(lendo);
@@ -1518,6 +1519,11 @@
                   { type: "button", className: side === "exp" ? "on" : "", onClick: () => setSide("exp") },
                   "Explicações",
                 ),
+                h(
+                  "button",
+                  { type: "button", className: side === "pod" ? "on" : "", onClick: () => setSide("pod") },
+                  "Podcast",
+                ),
               ),
               h(
                 "div",
@@ -1572,8 +1578,12 @@
                     ? h(
                         __rdR.Fragment,
                         null,
-                        side === "exp" ? h(__RRPag, { key: page.id, map, page }) : h(__MPRamos, { key: page.id, map, page }),
-                        canRead && side !== "exp"
+                        side === "exp"
+                          ? h(__RRPag, { key: page.id, map, page })
+                          : side === "pod"
+                            ? h(__PCPag, { key: page.id, map, page })
+                            : h(__MPRamos, { key: page.id, map, page }),
+                        canRead && side === "ramos"
                           ? conf === "ler"
                             ? h(
                                 "span",
