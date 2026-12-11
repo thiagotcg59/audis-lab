@@ -11995,8 +11995,8 @@ details.me-linhas-w[open] > summary {
 .ap-box {
   position: relative;
   width: 100%;
-  height: min(78vh, 760px);
-  min-height: 460px;
+  height: min(88vh, 820px);
+  min-height: 520px;
   border-radius: 12px;
   overflow: hidden;
   background: #050608;

@@ -20,11 +20,11 @@ button:focus-visible{outline:1px solid var(--brass);outline-offset:4px}
 #stage{position:fixed;left:0;right:0;top:calc(env(safe-area-inset-top,0px) + 84px);height:58%;transition:opacity .4s ease;pointer-events:none}
 #stage.fade{opacity:0}#stage.espera{opacity:.22}
 #stage svg{width:100%;height:100%;display:block;overflow:visible}
-@media (min-aspect-ratio:1/1){#stage{left:36%;right:2%;top:5%;height:72%}#bg{background:radial-gradient(ellipse 50% 60% at 68% 40%,rgba(var(--glow),.2),rgba(var(--glow),.05) 55%,transparent 75%),var(--ink)}}
+@media (min-aspect-ratio:1/1) and (min-width:1100px){#stage{left:38%;right:3%;top:13%;height:68%}#bg{background:radial-gradient(ellipse 50% 60% at 68% 40%,rgba(var(--glow),.2),rgba(var(--glow),.05) 55%,transparent 75%),var(--ink)}}
 .sc{display:none}.sc.cur{display:block}
 /* traços */
-.l,.lb,.lr,.ld{fill:none;stroke:var(--bone);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
-.lb{stroke:var(--brass)}.lr{stroke:var(--red)}.ld{stroke:var(--bone-dim);stroke-dasharray:5 7}.gr{stroke-width:4}
+.l,.lb,.lr,.ld{fill:none;stroke:var(--bone);stroke-width:var(--sw,2);stroke-linejoin:round;stroke-linecap:round}
+.lb{stroke:var(--brass)}.lr{stroke:var(--red)}.ld{stroke:var(--bone-dim);stroke-dasharray:5 7}.gr{stroke-width:calc(var(--sw,2)*2)}
 /* preenchimentos */
 .pf{fill:rgba(239,229,208,.06)}.df{fill:#0b0c0f}.fb{fill:var(--brass);stroke:none}.fr{fill:var(--red);stroke:none}
 /* traço que se desenha quando a cena entra */
@@ -43,7 +43,15 @@ text.kb,tspan.kb{fill:var(--brass)}text.kr,tspan.kr{fill:var(--red)}.st{text-anc
 #hud{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity 1.4s ease}
 #hud.on{opacity:1}
 #hud::after{content:"";position:absolute;inset:auto 0 0 0;height:56%;background:linear-gradient(to top,rgba(4,5,7,.96),rgba(4,5,7,.82) 45%,rgba(4,5,7,.35) 78%,rgba(4,5,7,0));z-index:-1}
-#clock{position:absolute;top:calc(env(safe-area-inset-top,0px) + 18px);left:max(20px,env(safe-area-inset-left,0px));max-width:70%}
+#clock{position:absolute;top:calc(env(safe-area-inset-top,0px) + 18px);left:max(20px,env(safe-area-inset-left,0px));max-width:52%}
+/* incidência do quadro: três barras e o número, no canto de cima */
+#inc{position:absolute;top:calc(env(safe-area-inset-top,0px) + 20px);right:max(20px,env(safe-area-inset-right,0px));max-width:44%;text-align:right;opacity:0;transition:opacity .5s}
+#inc.on{opacity:1}
+#inc .n{display:flex;justify-content:flex-end;align-items:flex-end;gap:3px;margin-bottom:6px}
+#inc .n i{width:5px;background:var(--bone);opacity:.22}#inc .n i:nth-child(1){height:7px}#inc .n i:nth-child(2){height:12px}#inc .n i:nth-child(3){height:17px}
+#inc .n i.a{background:var(--brass);opacity:1}#inc.alta .n i.a{background:var(--red)}
+#inc .r{font-size:.56rem;font-weight:500;letter-spacing:.2em;text-transform:uppercase;color:var(--brass)}#inc.alta .r{color:var(--red)}
+#inc .x{font-size:.74rem;color:var(--bone-dim);margin-top:3px;line-height:1.3}
 #yr{font-family:var(--display);font-size:clamp(1.6rem,6.2vw,2.2rem);line-height:1;color:var(--brass);font-variant-numeric:lining-nums tabular-nums;transition:opacity .35s}
 #loc{margin-top:9px;font-size:.62rem;font-weight:500;letter-spacing:.24em;text-transform:uppercase;color:var(--bone-dim);min-height:1em}
 #loc::before{content:"";display:block;width:18px;height:1px;background:var(--brass);margin-bottom:8px}
@@ -52,8 +60,14 @@ text.kb,tspan.kb{fill:var(--brass)}text.kr,tspan.kr{fill:var(--red)}.st{text-anc
 #line .w{display:inline-block;opacity:0;transform:translateY(.3em);filter:blur(6px);transition:opacity .7s ease,transform .8s cubic-bezier(.2,.7,.2,1),filter .7s ease;white-space:pre}
 #line .w.on{opacity:1;transform:none;filter:none}#line .w.em{color:var(--brass);font-style:italic}
 #line.out .w,#small.out{opacity:0!important;transition-duration:.3s!important;transition-delay:0s!important}
-#small{margin:0;font-size:clamp(.92rem,3.6vw,1.05rem);line-height:1.5;max-width:34em;opacity:0;transition:opacity .9s ease;min-height:3em;text-wrap:pretty}
+#small{margin:0;font-size:clamp(.9rem,3.5vw,1.05rem);line-height:1.45;max-width:34em;opacity:0;transition:opacity .9s ease;text-wrap:pretty}
 #small.on{opacity:.9}
+/* a mesma ideia em palavras simples, com um desenho pequeno ao lado */
+#simples{display:none;gap:12px;align-items:center;box-sizing:border-box;max-width:34em;padding:9px 12px;border:1px solid rgba(210,165,90,.38);border-radius:10px;background:rgba(210,165,90,.08);opacity:0;transition:opacity .9s ease}
+#simples.tem{display:flex}#simples.on{opacity:1}#simples.out{opacity:0!important;transition-duration:.3s!important}
+#simic{flex:none;width:46px;height:46px;overflow:visible;--sw:5}
+#simples b{display:block;font-size:.54rem;font-weight:500;letter-spacing:.2em;text-transform:uppercase;color:var(--brass);margin-bottom:3px}
+#simtx{font-size:clamp(.86rem,3.4vw,.98rem);line-height:1.4;text-wrap:pretty}
 #more{display:flex;align-items:center;gap:14px;min-height:14px}
 #pips{display:flex;gap:7px;align-items:center}
 #pips i{width:5px;height:5px;border-radius:50%;background:var(--bone);opacity:.28;transition:opacity .5s,background .5s}#pips i.on{opacity:1;background:var(--brass)}
@@ -67,7 +81,7 @@ text.kb,tspan.kb{fill:var(--brass)}text.kr,tspan.kr{fill:var(--red)}.st{text-anc
 #ticks button.done::after{opacity:.6}#ticks button.cur::after{background:var(--brass);opacity:1;height:2px}
 #hint{margin-left:auto;white-space:nowrap;font-size:.58rem;letter-spacing:.18em;text-transform:uppercase;color:var(--bone-dim);opacity:.85}
 @media (min-width:800px){#cap{padding-left:max(44px,env(safe-area-inset-left,0px));padding-bottom:26px}#clock{left:max(44px,env(safe-area-inset-left,0px));top:34px}}
-@media (min-aspect-ratio:1/1){#clock{max-width:32%}#line{max-width:15em}#small{max-width:26em}#hud::after{background:linear-gradient(to right,rgba(4,5,7,.9),rgba(4,5,7,.6) 32%,rgba(4,5,7,0) 52%),linear-gradient(to top,rgba(4,5,7,.9),rgba(4,5,7,0) 60%);height:100%}}
+@media (min-aspect-ratio:1/1) and (min-width:1100px){#clock{max-width:32%}#cap{right:63%}#line{max-width:15em}#small,#simples{max-width:26em}#hud::after{background:linear-gradient(to right,rgba(4,5,7,.9),rgba(4,5,7,.6) 32%,rgba(4,5,7,0) 52%),linear-gradient(to top,rgba(4,5,7,.9),rgba(4,5,7,0) 60%);height:100%}}
 @media (max-width:520px){#ticks button{width:9px}#hint{letter-spacing:.1em}}
 
 #loader{position:fixed;inset:0;background:linear-gradient(to top,rgba(4,5,7,.96),rgba(4,5,7,.8) 34%,rgba(4,5,7,.3) 64%,rgba(4,5,7,0));display:flex;flex-direction:column;justify-content:flex-end;padding:calc(env(safe-area-inset-top,0px) + 28px) max(24px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 36px) max(24px,env(safe-area-inset-left,0px));transition:opacity 1s ease;z-index:5}
@@ -79,10 +93,10 @@ text.kb,tspan.kb{fill:var(--brass)}text.kr,tspan.kr{fill:var(--red)}.st{text-anc
 #begin:hover{background:var(--brass);color:var(--ink)}#begin::after{content:"";width:22px;height:1px;background:currentColor}
 #note{margin-top:14px;font-size:.74rem;color:var(--bone-dim)}
 @media (min-width:800px){#loader{padding-left:44px;padding-bottom:60px}}
-@media (min-aspect-ratio:1/1){#loader{background:linear-gradient(to right,rgba(4,5,7,.92),rgba(4,5,7,.6) 36%,rgba(4,5,7,0) 60%)}#loader h1{max-width:9em}}
+@media (min-aspect-ratio:1/1) and (min-width:1100px){#loader{background:linear-gradient(to right,rgba(4,5,7,.92),rgba(4,5,7,.6) 36%,rgba(4,5,7,0) 60%)}#loader h1{max-width:9em}}
 </style></head><body>
 <div id="bg"></div><canvas id="dust"></canvas>
-<div id="stage" class="espera"><svg viewBox="70 30 660 600" preserveAspectRatio="xMidYMin meet" aria-hidden="true">
+<div id="stage" class="espera"><svg id="tela" viewBox="70 30 660 600" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
 <defs>
   <!-- peças prontas: o pedido ao Claude (__apPrompt, módulo 46) descreve cada uma; mudou aqui, mude lá -->
   <g id="coluna"><path class="l" d="M0 0H60V12H0Z M10 12V186 M50 12V186 M23 12V186 M37 12V186 M4 186H56V200H4Z"/></g>
@@ -98,15 +112,46 @@ text.kb,tspan.kb{fill:var(--brass)}text.kr,tspan.kr{fill:var(--red)}.st{text-anc
   <g id="moeda"><circle class="lb df" r="30"/><circle class="lb" r="22"/><path class="lb" d="M7 -8Q0 -14 -7 -8Q-10 -1 0 0Q10 1 7 8Q0 14 -7 8 M0 -16V16"/></g>
   <g id="predio"><path class="l pf" d="M-60 80V-60H60V80Z"/><path class="l" d="M-80 80H80 M-35 -35H-15V-15H-35Z M15 -35H35V-15H15Z M-35 10H-15V30H-35Z M15 10H35V30H15Z M-10 80V50H10V80"/></g>
   <g id="calendario"><path class="l pf" d="M-50 -40H50V50H-50Z"/><path class="l" d="M-50 -15H50 M-28 -52V-30 M28 -52V-30"/><path class="lb" d="M-30 5H-14 M-8 5H8 M14 5H30 M-30 28H-14 M-8 28H8"/></g>
+  <g id="caixa"><path class="l" d="M-50 -20L0 -45L50 -20V35L0 60L-50 35Z M-50 -20L0 5L50 -20 M0 5V60"/></g>
+  <g id="fabrica"><path class="l pf" d="M-70 55V-8L-36 -30V-8L-2 -30V-8L32 -30V55Z"/><path class="l" d="M42 55V-62H62V55 M-80 55H74 M-52 15H-36V31H-52Z M-18 15H-2V31H-18Z"/></g>
+  <g id="caminhao"><path class="l pf" d="M-70 -35H15V30H-70Z"/><path class="l" d="M15 -12H45L65 8V30H15"/><circle class="l df" cx="-40" cy="36" r="12"/><circle class="l df" cx="38" cy="36" r="12"/></g>
+  <g id="casa"><path class="l" d="M-55 0L0 -50L55 0 M-42 -10V50H42V-10 M-10 50V15H12V50"/></g>
+  <g id="cofre"><rect class="l pf" x="-50" y="-45" width="100" height="90" rx="6"/><rect class="l" x="-38" y="-33" width="76" height="66"/><circle class="lb" r="14"/><path class="lb" d="M0 -14V-22 M0 14V22 M-14 0H-22 M14 0H22"/><path class="l" d="M-35 45V55 M35 45V55"/></g>
+  <g id="engrenagem"><circle class="l" r="34"/><circle class="l" r="13"/><path class="l gr" d="M0 -34V-46 M0 34V46 M-34 0H-46 M34 0H46 M24 -24L33 -33 M-24 -24L-33 -33 M24 24L33 33 M-24 24L-33 33"/></g>
+  <g id="grafico_alta"><path class="l" d="M-60 -50V50H65 M-42 50V20H-22V50 M-8 50V-5H12V50 M26 50V-30H46V50"/><path class="lb" d="M-50 0L-5 -35L15 -22L58 -58 M40 -58H58V-40"/></g>
+  <g id="grafico_queda"><path class="l" d="M-60 -50V50H65 M-42 50V-30H-22V50 M-8 50V-5H12V50 M26 50V20H46V50"/><path class="lr" d="M-50 -48L-5 -18L15 -28L58 12 M40 12H58V-6"/></g>
+  <g id="lupa"><circle class="l" cx="-10" cy="-10" r="30"/><path class="l gr" d="M12 12L50 50"/></g>
+  <g id="ampulheta"><path class="l" d="M-32 -55H32 M-32 55H32 M-26 -55Q-26 -15 0 0Q26 15 26 55 M26 -55Q26 -15 0 0Q-26 15 -26 55"/><path class="fb" d="M-16 50Q0 22 16 50Z"/></g>
+  <g id="relogio"><circle class="l" r="45"/><path class="lb" d="M0 -28V0L20 12"/></g>
+  <g id="etiqueta"><path class="l pf" d="M-55 0L-20 -35H55V35H-20Z"/><circle class="l" cx="-25" r="6"/><path class="lb" d="M5 -10H38 M5 10H28"/></g>
+  <g id="martelo"><path class="l pf" d="M-45 -40L-5 -60L10 -30L-30 -10Z"/><path class="l gr" d="M-8 -25L50 35"/><path class="l" d="M-60 55H0 M-50 43H-10V55"/></g>
+  <g id="carrinho"><path class="l" d="M-65 -45H-45L-30 20H40L52 -25H-40"/><circle class="l" cx="-22" cy="38" r="8"/><circle class="l" cx="32" cy="38" r="8"/></g>
+  <g id="nota"><rect class="l pf" x="-65" y="-35" width="130" height="70" rx="4"/><circle class="lb" r="18"/><path class="l" d="M-52 -22H-40 M40 22H52"/></g>
+  <g id="saco"><path class="l pf" d="M-18 -38Q-50 0 -45 30Q-40 55 0 55Q40 55 45 30Q50 0 18 -38Z"/><path class="l" d="M-18 -38L-26 -58H26L18 -38"/><path class="lb" d="M9 2Q0 -6 -9 2Q-12 10 0 12Q12 14 9 22Q0 30 -9 22 M0 -8V34"/></g>
+  <g id="alvo"><circle class="l" r="48"/><circle class="l" r="30"/><circle class="lb" r="12"/><path class="lb" d="M0 0L45 -45 M45 -45H30 M45 -45V-30"/></g>
+  <g id="chave"><circle class="lb" cx="-35" r="20"/><path class="lb" d="M-15 0H55 M35 0V18 M50 0V14"/></g>
+  <g id="lampada"><path class="lb" d="M-14 30Q-14 18 -26 4A34 34 0 1 1 26 4Q14 18 14 30Z M-12 40H12 M-8 50H8"/></g>
+  <g id="alerta"><path class="lr" d="M0 -50L55 45H-55Z"/><path class="lr gr" d="M0 -18V15"/><circle class="fr" cy="30" r="4"/></g>
+  <g id="certo"><circle class="l" r="42"/><path class="lb gr" d="M-20 2L-5 18L22 -16"/></g>
+  <g id="errado"><circle class="l" r="42"/><path class="lr gr" d="M-16 -16L16 16 M16 -16L-16 16"/></g>
+  <g id="seta"><path class="lb gr" d="M-60 0H55 M38 -16L56 0L38 16"/></g>
+  <g id="grupo"><circle class="l" cx="-40" cy="-8" r="9"/><path class="l" d="M-56 26Q-56 6 -40 6Q-24 6 -24 26"/><circle class="l" cx="40" cy="-8" r="9"/><path class="l" d="M24 26Q24 6 40 6Q56 6 56 26"/><circle class="l df" cy="-22" r="11"/><path class="l df" d="M-19 20Q-19 -5 0 -5Q19 -5 19 20"/></g>
+  <g id="calculadora"><rect class="l pf" x="-38" y="-55" width="76" height="110" rx="6"/><rect class="lb" x="-26" y="-43" width="52" height="22"/><path class="l gr" d="M-18 -5H-17 M0 -5H1 M18 -5H19 M-18 15H-17 M0 15H1 M18 15H19 M-18 35H-17 M0 35H1 M18 35H19"/></g>
+  <g id="pizza"><circle class="l" r="48"/><path class="fb" opacity=".3" d="M0 0V-48A48 48 0 0 1 41.6 24Z"/><path class="lb" d="M0 0V-48A48 48 0 0 1 41.6 24Z"/></g>
+  <g id="escada"><path class="l" d="M-60 50H-20V20H20V-10H60V-40"/><path class="lb" d="M-52 22L22 -42 M6 -42H22V-26"/></g>
+  <g id="elo"><ellipse class="l" cx="-20" rx="32" ry="19"/><ellipse class="lb" cx="20" rx="32" ry="19"/></g>
+  <g id="planta"><path class="l" d="M-40 50H40"/><path class="lb" d="M0 50V-5 M0 12Q-30 6 -34 -22Q-5 -22 0 12 M0 -5Q28 -12 30 -40Q2 -38 0 -5"/></g>
 </defs>
 <g id="cenas"></g>
 </svg></div>
 
 <div id="hud">
   <div id="clock"><div id="yr"></div><div id="loc"></div></div>
+  <div id="inc"><div class="n" aria-hidden="true"><i></i><i></i><i></i></div><div class="r"></div><div class="x"></div></div>
   <div id="cap">
     <p id="line" aria-live="polite"></p>
     <p id="small"></p>
+    <div id="simples"><svg id="simic" aria-hidden="true"><use></use></svg><div><b>Em palavras simples</b><span id="simtx"></span></div></div>
     <div id="more"><div id="pips" aria-hidden="true"></div><span id="cue"></span></div>
     <div id="nav"><button id="back" type="button" aria-label="Cena anterior" disabled>&#8249;</button><div id="ticks"></div><span id="hint"></span></div>
   </div>
@@ -122,7 +167,8 @@ text.kb,tspan.kb{fill:var(--brass)}text.kr,tspan.kr{fill:var(--red)}.st{text-anc
 
 <script>
 "use strict";
-// { t título, sub subtítulo, sobre linha de cima, cenas: [{ y rótulo, loc, tom, b: [{ l fala, s texto, cue etiqueta, svg desenho }] }] }
+// { t título, sub subtítulo, sobre linha de cima, cenas: [{ y rótulo, loc, tom, b: [{ l fala, s texto, cue etiqueta, svg desenho,
+//   e explicação em palavras simples, ic peça do <defs> que a ilustra, inc { n 1 a 3, x texto } incidência }] }] }
 const D=/*DADOS*/null;
 // [cena, quadro] em que o aluno parou da última vez, ou null: o app troca antes de pôr no quadro
 const INI=/*INI*/null;
@@ -141,23 +187,34 @@ const DES=SC.map(s=>{let ult=null;
     return gs.map(x=>x||g)}
   return gs});
 document.querySelectorAll('.dr').forEach(e=>e.setAttribute('pathLength','1'));
+// cada desenho ocupa o quadro todo: a moldura é a caixa do próprio desenho, com folga (nunca maior que a área inteira)
+const tela=$('#tela'),VB0=[70,30,660,600];
+function molduras(){document.querySelectorAll('#cenas>.sc').forEach(g=>{const era=g.classList.contains('cur');g.classList.add('cur');let b;try{b=g.getBBox()}catch(e){}if(!era)g.classList.remove('cur');
+  if(!b||!b.width||!b.height){g._vb=VB0;return}
+  let w=Math.max(b.width+56,400),h=Math.max(b.height+56,280),x=b.x+b.width/2-w/2,y=b.y+b.height/2-h/2;
+  g._vb=w>VB0[2]||h>VB0[3]?VB0:[x,y,w,h]})}
+molduras();
 
 /* ---------- motor ---------- */
 let si=-1,bi=0,capT=0,stT=0,started=false,curG=null;
 const stage=$('#stage'),line=$('#line'),small=$('#small'),ticks=$('#ticks');
 function mostra(g,ja){
   if(g===curG)return;curG=g;clearTimeout(stT);
-  const troca=()=>{document.querySelectorAll('.sc').forEach(x=>x.classList.remove('cur','on'));if(!g)return;g.classList.add('cur');void stage.offsetWidth;stage.classList.remove('fade');
+  const troca=()=>{document.querySelectorAll('.sc').forEach(x=>x.classList.remove('cur','on'));if(!g)return;tela.setAttribute('viewBox',(g._vb||VB0).join(' '));g.classList.add('cur');void stage.offsetWidth;stage.classList.remove('fade');
     requestAnimationFrame(()=>requestAnimationFrame(()=>g.classList.add('on')))};
   if(ja)troca();else{stage.classList.add('fade');stT=setTimeout(troca,400)}
 }
 SC.forEach((s,i)=>{const b=document.createElement('button');b.type='button';b.setAttribute('aria-label','Ir para '+(s.y||'cena '+(i+1))+(s.loc?', '+s.loc:''));b.addEventListener('click',e=>{e.stopPropagation();go(i,0)});ticks.appendChild(b)});
-function setCap(b){clearTimeout(capT);line.classList.add('out');small.classList.add('out');
+const sim=$('#simples'),simuse=$('#simic use');
+function poeSimples(b){sim.classList.toggle('tem',!!b.e);$('#simtx').textContent=b.e||'';if(!b.e)return;
+  simuse.setAttribute('href','#'+(/^[a-z_]+$/.test(b.ic||'')&&document.getElementById(b.ic)?b.ic:'lampada'));
+  try{const q=simuse.getBBox();$('#simic').setAttribute('viewBox',[q.x-6,q.y-6,q.width+12,q.height+12].join(' '))}catch(e){}}
+function setCap(b){clearTimeout(capT);line.classList.add('out');small.classList.add('out');sim.classList.add('out');
   capT=setTimeout(()=>{line.textContent='';let em=false,n=0;
     String(b.l||'').split(' ').forEach(w=>{let st=false,en=false;if(w[0]==='_'){st=true;w=w.slice(1)}if(/_[.,;:!?]?$/.test(w)){en=true;w=w.replace(/_([.,;:!?]?)$/,'$1')}if(st)em=true;
       const sp=document.createElement('span');sp.className='w'+(em?' em':'');sp.textContent=w+' ';sp.style.transitionDelay=(n++*.045)+'s';line.appendChild(sp);if(en)em=false});
-    small.textContent=b.s||'';line.classList.remove('out');small.classList.remove('out','on');
-    void line.offsetWidth;line.querySelectorAll('.w').forEach(w=>w.classList.add('on'));setTimeout(()=>small.classList.add('on'),450)},started?320:0)}
+    small.textContent=b.s||'';poeSimples(b);line.classList.remove('out');small.classList.remove('out','on');sim.classList.remove('out','on');
+    void line.offsetWidth;line.querySelectorAll('.w').forEach(w=>w.classList.add('on'));setTimeout(()=>small.classList.add('on'),450);setTimeout(()=>sim.classList.add('on'),900)},started?320:0)}
 function go(nsi,nbi){
   si=nsi;bi=nbi;const s=SC[si],b=s.b[bi];
   $('#yr').textContent=s.y||'';$('#loc').textContent=s.loc||'';
@@ -165,6 +222,9 @@ function go(nsi,nbi){
   $('#pips').innerHTML=s.b.map((_,i)=>'<i'+(i<=bi?' class="on"':'')+'></i>').join('');
   [...ticks.children].forEach((t,i)=>{t.classList.toggle('cur',i===si);t.classList.toggle('done',i<si)});
   const cue=$('#cue');cue.textContent=b.cue||'';cue.classList.toggle('on',!!b.cue);cue.classList.toggle('red',b.cue==='Pegadinha'||b.cue==='Atenção');
+  const ic=b.inc&&b.inc.x?b.inc:null,ie=$('#inc');ie.classList.toggle('on',!!ic);
+  if(ic){const n=Math.max(1,Math.min(3,ic.n|0));ie.classList.toggle('alta',n===3);ie.querySelectorAll('.n i').forEach((x,i)=>x.classList.toggle('a',i<n));
+    ie.querySelector('.r').textContent='Incidência '+['baixa','média','alta'][n-1];ie.querySelector('.x').textContent=ic.x}
   $('#back').disabled=si===0&&bi===0;
   $('#hint').textContent=si===SC.length-1&&bi===s.b.length-1?'Toque para rever':'Toque para avançar';
   setCap(b);mostra(DES[si][bi],!started);
@@ -182,6 +242,17 @@ if(INI&&SC[INI[0]]&&SC[INI[0]].b[INI[1]]&&(INI[0]||INI[1])&&!(INI[0]===fim[0]&&I
   $('#loader').style.transition='none';$('#loader').classList.add('gone');$('#hud').classList.add('on');stage.classList.remove('espera');go(INI[0],INI[1])}
 // antes de começar, o primeiro desenho aparece ao fundo
 else if(SC.length)mostra(DES[0][0],true);
+// em pé, o desenho fica com o que sobra entre o rótulo e o texto mais alto do filme, para um não cobrir o outro
+function ajusta(){
+  if(matchMedia('(min-aspect-ratio:1/1) and (min-width:1100px)').matches||!SC.length){stage.style.height='';return}
+  const cap=$('#cap'),c=cap.cloneNode(true);c.style.visibility='hidden';$('#hud').appendChild(c);
+  const L=c.children[0],S=c.children[1],E=c.children[2];let mx=0;L.style.minHeight=0;
+  for(const s of SC)for(const b of s.b){L.textContent=String(b.l||'').replace(/_/g,'');S.textContent=b.s||'';S.style.opacity=1;
+    E.className=b.e?'tem':'';E.style.cssText=b.e?'display:flex':'display:none';E.querySelector('span').textContent=b.e||'';mx=Math.max(mx,c.offsetHeight)}
+  c.remove();const topo=stage.getBoundingClientRect().top;
+  stage.style.height=Math.max(innerHeight*.24,innerHeight-topo-mx-10)+'px'}
+ajusta();addEventListener('resize',ajusta);
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{molduras();ajusta();if(curG)tela.setAttribute('viewBox',(curG._vb||VB0).join(' '))}).catch(()=>{});
 let px=null;
 addEventListener('pointerdown',e=>{px=e.target.closest('button,#loader')?null:e.clientX});
 addEventListener('pointerup',e=>{if(px==null)return;const dx=e.clientX-px;px=null;if(dx>50)back();else if(dx<-50||Math.abs(dx)<14)next()});
