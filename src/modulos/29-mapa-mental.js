@@ -1524,6 +1524,11 @@
                   { type: "button", className: side === "pod" ? "on" : "", onClick: () => setSide("pod") },
                   "Podcast",
                 ),
+                h(
+                  "button",
+                  { type: "button", className: side === "apr" ? "on" : "", onClick: () => setSide("apr") },
+                  "Apresentação",
+                ),
               ),
               h(
                 "div",
@@ -1567,7 +1572,10 @@
               h(
                 "div",
                 { className: "mp-side" },
-                rd
+                // a Apresentação (módulo 46) não depende de a página ter sido lida
+                side === "apr"
+                  ? h(__APPag, { key: page.id, map, page })
+                  : rd
                   ? h(
                       "div",
                       { className: "qd-reading", role: "status" },
