@@ -73,13 +73,13 @@ text.kb,tspan.kb{fill:var(--brass)}text.kr,tspan.kr{fill:var(--red)}.st{text-anc
 #pips i{width:5px;height:5px;border-radius:50%;background:var(--bone);opacity:.28;transition:opacity .5s,background .5s}#pips i.on{opacity:1;background:var(--brass)}
 #cue{font-size:.6rem;font-weight:500;letter-spacing:.2em;text-transform:uppercase;color:var(--brass);border:1px solid rgba(210,165,90,.5);padding:3px 8px 2px;opacity:0;transition:opacity .6s}
 #cue.on{opacity:1}#cue.red{color:var(--red);border-color:rgba(217,115,90,.6)}
-#nav{display:flex;align-items:center;gap:10px;pointer-events:auto;height:32px;margin-left:-12px}
+#nav{display:flex;align-items:center;gap:10px;pointer-events:auto;height:32px;margin-left:-12px}#back{flex:none}
 #back{width:44px;height:44px;font-family:var(--mono);font-size:1.1rem;color:var(--bone-dim);opacity:.75}#back:disabled{opacity:.15;cursor:default}
-#ticks{display:flex;gap:4px;align-items:center}
-#ticks button{width:13px;height:28px;position:relative}
+#ticks{display:flex;gap:4px;align-items:center;flex:0 1 auto;min-width:0}
+#ticks button{flex:0 1 13px;min-width:4px;width:13px;height:28px;position:relative}
 #ticks button::after{content:"";position:absolute;left:0;right:0;top:50%;height:1px;background:var(--bone);opacity:.25;transition:opacity .5s,background .5s}
 #ticks button.done::after{opacity:.6}#ticks button.cur::after{background:var(--brass);opacity:1;height:2px}
-#hint{margin-left:auto;white-space:nowrap;font-size:.58rem;letter-spacing:.18em;text-transform:uppercase;color:var(--bone-dim);opacity:.85}
+#hint{margin-left:auto;padding-left:6px;flex:none;white-space:nowrap;font-size:.58rem;letter-spacing:.18em;text-transform:uppercase;color:var(--bone-dim);opacity:.85}
 @media (min-width:800px){#cap{padding-left:max(44px,env(safe-area-inset-left,0px));padding-bottom:26px}#clock{left:max(44px,env(safe-area-inset-left,0px));top:34px}}
 @media (min-aspect-ratio:1/1) and (min-width:1100px){#clock{max-width:32%}#cap{right:63%}#line{max-width:15em}#small,#simples{max-width:26em}#hud::after{background:linear-gradient(to right,rgba(4,5,7,.9),rgba(4,5,7,.6) 32%,rgba(4,5,7,0) 52%),linear-gradient(to top,rgba(4,5,7,.9),rgba(4,5,7,0) 60%);height:100%}}
 @media (max-width:520px){#ticks button{width:9px}#hint{letter-spacing:.1em}}
