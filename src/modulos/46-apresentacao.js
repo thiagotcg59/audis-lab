@@ -242,9 +242,39 @@ ${ramos}`;
     return __apMotor.replace("/*DADOS*/null", () => JSON.stringify(dados).replace(/</g, "\\u003c"));
   }
 
+  // Onde o aluno parou em cada apresentação, para voltar ao mesmo quadro. Fica só neste aparelho (localStorage):
+  // { <id da página>: { v: versão (o `at` da gerada ou o id da pronta), s: cena, b: quadro } }.
+  var __apPK = "audis:ap-pos";
+  function __apPosTodas() {
+    try {
+      let o = JSON.parse(__rdLS(__apPK, "{}"));
+      return o && typeof o == "object" ? o : {};
+    } catch {
+      return {};
+    }
+  }
+  function __apPos(pid, ver) {
+    let o = __apPosTodas()[pid];
+    return o && o.v === ver && Number.isInteger(o.s) && Number.isInteger(o.b) && o.s >= 0 && o.b >= 0 ? [o.s, o.b] : null;
+  }
+  function __apPosGuarda(pid, ver, s, b) {
+    let o = __apPosTodas();
+    delete o[pid];
+    s || b ? (o[pid] = { v: ver, s, b }) : 0;
+    // as mais antigas saem quando passam de 300 páginas
+    let ks = Object.keys(o);
+    for (let k of ks.slice(0, Math.max(0, ks.length - 300))) delete o[k];
+    __rdSS(__apPK, JSON.stringify(o));
+  }
+
   // --- o quadro com o filme e a tela cheia ---
-  function __APQuadro({ tit, html }) {
+  // `pid` e `ver` dizem de que página e de que versão é o filme, para guardar e retomar a posição
+  function __APQuadro({ tit, html, pid, ver }) {
     let h = __rdR.createElement,
+      [vez, setVez] = __rdR.useState(0),
+      // a posição entra no filme só ao montar: mudar o srcDoc depois recarregaria o quadro
+      doc = __rdR.useMemo(() => html.replace("/*INI*/null", () => JSON.stringify(__apPos(pid, ver))), [html, pid, ver, vez]),
+      [andou, setAndou] = __rdR.useState(() => !!__apPos(pid, ver)),
       [cheia, setCheia] = __rdR.useState(!1),
       box = __rdR.useRef(null),
       quadro = __rdR.useRef(null),
@@ -269,14 +299,43 @@ ${ramos}`;
         document.removeEventListener("keydown", tecla);
       };
     }, [cheia]);
+    __rdR.useEffect(() => {
+      let ouvir = (e) => {
+        let d = e.data;
+        if (e.source !== quadro.current?.contentWindow || !d || d.audisAp !== 1 || !Number.isInteger(d.s) || !Number.isInteger(d.b) || d.s < 0 || d.b < 0) return;
+        __apPosGuarda(pid, ver, d.s, d.b);
+        setAndou(!!(d.s || d.b));
+      };
+      window.addEventListener("message", ouvir);
+      return () => window.removeEventListener("message", ouvir);
+    }, [pid, ver]);
     return h(
       __rdR.Fragment,
       null,
-      h("div", { className: "mm-btns" }, h("button", { type: "button", className: "qd-btn pri", onClick: abrir }, "Tela cheia")),
+      h(
+        "div",
+        { className: "mm-btns" },
+        h("button", { type: "button", className: "qd-btn pri", onClick: abrir }, "Tela cheia"),
+        andou
+          ? h(
+              "button",
+              {
+                type: "button",
+                className: "qd-btn",
+                onClick: () => {
+                  __apPosGuarda(pid, ver, 0, 0);
+                  setAndou(!1);
+                  setVez(vez + 1);
+                },
+              },
+              "Ver do início",
+            )
+          : null,
+      ),
       h(
         "div",
         { ref: box, className: "ap-box" + (cheia ? " cheia" : "") },
-        h("iframe", { ref: quadro, className: "ap-quadro", title: tit, sandbox: "allow-scripts", srcDoc: html }),
+        h("iframe", { key: vez, ref: quadro, className: "ap-quadro", title: tit, sandbox: "allow-scripts", srcDoc: doc }),
         cheia ? h("button", { type: "button", className: "ap-fechar", onClick: sair }, "Fechar") : null,
       ),
     );
@@ -315,7 +374,7 @@ ${ramos}`;
         h("h3", { className: "pc-tit" }, ger.t || map.nome || "Apresentação"),
         h("p", { className: "mx-intro" }, `${ger.cenas.length} cenas · ${quadros} quadros · `, como),
         velha && !busy ? h("p", { className: "mx-aviso" }, "A página mudou depois que esta apresentação foi feita.") : null,
-        h(__APQuadro, { key: ger.at, tit: ger.t || "Apresentação", html }),
+        h(__APQuadro, { key: ger.at, tit: ger.t || "Apresentação", html, pid: page.id, ver: ger.at }),
         lendo,
         busy
           ? null
@@ -354,7 +413,7 @@ ${ramos}`;
         h("div", { className: "mx-top" }, rotulo),
         h("h3", { className: "pc-tit" }, pronta.t),
         h("p", { className: "mx-intro" }, __apInfo(pronta) ? __apInfo(pronta) + " · " : "", como),
-        h(__APQuadro, { key: pronta.id, tit: pronta.t, html: pronta.html }),
+        h(__APQuadro, { key: pronta.id, tit: pronta.t, html: pronta.html, pid: page.id, ver: pronta.id }),
         h(
           "div",
           { className: "mx-acoes" },
