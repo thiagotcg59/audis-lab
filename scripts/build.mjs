@@ -13,12 +13,29 @@ export function partesJs() {
   return ['00-vendor.js', '10-nucleo-1.js', ...modulos, '90-nucleo-2.js'].map(f => path.join(src, f));
 }
 
+// Apresentações prontas (módulo 46): cada src/apresentacoes/<id>.html é uma página inteira, que entra no app.js como
+// texto, numa chamada a __apPronta. O título vem do <title>; a disciplina e os minutos, de <meta name="audis:disc">
+// e <meta name="audis:min">. O "<" vai escapado para o texto nunca fechar uma tag <script> onde o app.js for embutido.
+export function apresentacoesJs() {
+  const dir = path.join(src, 'apresentacoes');
+  if (!fs.existsSync(dir)) return '';
+  return fs.readdirSync(dir).filter(f => f.endsWith('.html')).sort().map(f => {
+    const html = fs.readFileSync(path.join(dir, f), 'utf8');
+    const meta = n => (html.match(new RegExp(`<meta name="audis:${n}" content="([^"]*)"`)) || [])[1] || '';
+    const dados = { id: f.slice(0, -5), t: (html.match(/<title>([^<]*)<\/title>/) || [])[1] || f, disc: meta('disc'), min: Number(meta('min')) || 0, html };
+    return `  __apPronta(${JSON.stringify(dados).replace(/</g, '\\u003c')});\n`;
+  }).join('');
+}
+
 export function montarJs() {
-  return partesJs().map(f => {
+  const partes = partesJs().map(f => {
     let t = fs.readFileSync(f, 'utf8');
     if (!t.endsWith('\n')) t += '\n';
     return t;
-  }).join('');
+  });
+  // depois dos módulos e antes do resto do núcleo, que fecha a função e desenha o app
+  partes.splice(partes.length - 1, 0, apresentacoesJs());
+  return partes.join('');
 }
 
 async function principal() {

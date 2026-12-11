@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Sete Constituições: de 1824 a 1988</title>
+<meta name="audis:disc" content="Direito Constitucional">
+<meta name="audis:min" content="7">
+<meta name="description" content="Filme interativo sobre as Constituições do Brasil, de 1824 a 1988, com teoria, exemplos, pegadinhas e macetes de prova.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Text:ital,wght@0,400;1,400&family=Instrument+Sans:wght@400;500&family=IBM+Plex+Mono:wght@300;400&display=swap">
+<style>
+/* Plano: um quadro escuro de tela cheia; gravura em traço no alto (ou à direita), ano no canto, legenda baixa como subtítulo de filme. */
+:root{--ink:#050608;--bone:#efe5d0;--bone-dim:#b9ae99;--brass:#d2a55a;--red:#d9735a;--rule:rgba(239,229,208,.22);--glow:210,165,90;
+--display:"Libre Caslon Text","Iowan Old Style",Palatino,Georgia,serif;--sans:"Instrument Sans","Helvetica Neue",Helvetica,Arial,sans-serif;--mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;color-scheme:dark}
+html,body{height:100%;margin:0;background:var(--ink);color:var(--bone);overflow:hidden;overscroll-behavior:none}
+body{font-family:var(--sans);-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:1px solid var(--brass);outline-offset:4px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+#bg{position:fixed;inset:0;background:radial-gradient(ellipse 70% 55% at 50% 34%,rgba(var(--glow),.2),rgba(var(--glow),.05) 55%,transparent 75%),var(--ink);transition:background 1.2s}
+#dust{position:fixed;inset:0;width:100%;height:100%;opacity:.7;pointer-events:none}
+#stage{position:fixed;left:0;right:0;top:calc(env(safe-area-inset-top,0px) + 84px);height:58%;transition:opacity .4s ease;pointer-events:none}
+#stage.fade{opacity:0}
+#stage svg{width:100%;height:100%;display:block;overflow:visible}
+@media (min-aspect-ratio:1/1){#stage{left:36%;right:2%;top:5%;height:72%}#bg{background:radial-gradient(ellipse 50% 60% at 68% 40%,rgba(var(--glow),.2),rgba(var(--glow),.05) 55%,transparent 75%),var(--ink)}}
+.sc{display:none}.sc.cur{display:block}
+.l,.lb,.lr,.ld{fill:none;stroke:var(--bone);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.lb{stroke:var(--brass)}.lr{stroke:var(--red)}.ld{stroke:var(--bone-dim);stroke-dasharray:5 7}
+.pf{fill:rgba(239,229,208,.06)}.df{fill:#0b0c0f}.fb{fill:var(--brass)}.fr{fill:var(--red)}
+[data-on]{opacity:0;transition:opacity .9s ease}[data-on].on{opacity:1}
+.dr{stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset 1.7s ease}.on .dr,.dr.on{stroke-dashoffset:0}
+.lamp{opacity:0;transition:opacity .7s}.on .lamp{opacity:1}
+svg text{text-anchor:middle}
+.t{font-family:var(--display);font-size:30px;fill:var(--bone)}
+.big{font-family:var(--display);font-size:84px;fill:var(--brass)}
+.k{font-family:var(--sans);font-size:18px;font-weight:500;letter-spacing:.14em;text-transform:uppercase;fill:var(--bone-dim)}
+.ks{font-family:var(--sans);font-size:17px;fill:var(--bone-dim);letter-spacing:.02em}
+.ti{font-family:var(--sans);font-size:20px;fill:var(--bone)}
+.kb{fill:var(--brass)}.kr{fill:var(--red)}.st{text-anchor:start}
+.lock .shk{transform-box:fill-box;transform-origin:100% 100%;transition:transform .6s cubic-bezier(.3,1.4,.5,1)}
+.lock.open .shk{transform:rotate(38deg) translateY(-3px)}
+.lock.open rect{stroke:var(--bone-dim)}.lock:not(.open) rect,.lock:not(.open) .shk{stroke:var(--brass)}
+.bal{animation:drop 2.4s ease-in infinite}.bal.b2{animation-delay:.8s}.bal.b3{animation-delay:1.6s}
+@keyframes drop{0%{transform:translateY(-70px);opacity:0}25%{opacity:1}80%{opacity:1}100%{transform:translateY(8px);opacity:0}}
+.ray{animation:ray 4s ease-in-out infinite}@keyframes ray{50%{opacity:.35}}
+.tn{opacity:.6;transition:opacity .5s}.tn.act{opacity:1}.tn circle{fill:var(--ink);stroke:var(--bone);stroke-width:2;transition:all .4s}.tn.act circle{fill:var(--brass);stroke:var(--brass);r:9px}
+</style>
+<div id="bg"></div><canvas id="dust"></canvas>
+<div id="stage"><svg viewBox="70 30 660 600" preserveAspectRatio="xMidYMin meet" aria-hidden="true">
+<defs>
+  <g id="col"><path class="l" d="M0 0H60V12H0Z M10 12V186 M50 12V186 M23 12V186 M37 12V186 M4 186H56V200H4Z"/></g>
+  <g id="pp"><circle class="l" r="9"/><path class="l" d="M-16 34Q-16 14 0 14Q16 14 16 34"/></g>
+  <g id="crown"><path class="lb" d="M-60 30H60V46H-60Z M-60 30Q-62 -28 0 -40Q62 -28 60 30 M-28 30Q-26 -18 0 -40Q26 -18 28 30 M0 -40V-62 M-9 -52H9"/><circle class="fb" cx="-40" cy="38" r="3"/><circle class="fb" cx="0" cy="38" r="3"/><circle class="fb" cx="40" cy="38" r="3"/></g>
+  <g id="palace"><path class="l" d="M0 80L170 0L340 80Z M0 80H340V98H0Z M14 98V220 M36 98V220 M72 98V220 M94 98V220 M130 98V220 M152 98V220 M188 98V220 M210 98V220 M246 98V220 M268 98V220 M304 98V220 M326 98V220 M-10 220H350V232H-10Z M-22 232H362V244H-22Z"/></g>
+  <g id="urn"><path class="l df" d="M-45 0H45V60H-45Z"/><path class="l df" d="M-52 -10H52V0H-52Z"/><path class="lb" d="M-18 -5H18"/></g>
+  <g id="shield"><path class="l" d="M0 -55L45 -38V5Q45 42 0 60Q-45 42 -45 5V-38Z"/></g>
+  <g id="scl"><path class="lb" d="M0 -11V11 M-11 -7H11 M-11 -7l-4 9h8z M11 -7l-4 9h8z M-6 11H6" style="stroke-width:1.5"/></g>
+</defs>
+
+<!-- abertura -->
+<g class="sc cur" id="s0">
+  <use href="#crown" transform="translate(132,190) scale(.7)"/>
+  <path class="lb ray" d="M610 215A50 50 0 0 1 710 215 M660 150V128 M615 170L600 155 M705 170L720 155"/>
+  <path class="l" d="M110 300H690"/>
+  <g class="k"><circle class="fb" cx="110" cy="300" r="6"/><circle class="fb" cx="207" cy="300" r="6"/><circle class="fb" cx="303" cy="300" r="6"/><circle class="fb" cx="400" cy="300" r="6"/><circle class="fb" cx="497" cy="300" r="6"/><circle class="fb" cx="593" cy="300" r="6"/><circle class="fb" cx="690" cy="300" r="6"/>
+  <text x="110" y="340">1824</text><text x="207" y="340">1891</text><text x="303" y="340">1934</text><text x="400" y="340">1937</text><text x="497" y="340">1946</text><text x="593" y="340">1967</text><text x="690" y="340">1988</text></g>
+</g>
+
+<!-- 1824 -->
+<g class="sc" id="s1">
+  <use href="#crown" transform="translate(400,120)" data-on="0-"/>
+  <g data-on="0">
+    <path class="lb dr" d="M400 178V236 M388 224L400 238L412 224"/>
+    <path class="l pf dr" d="M330 250H470V350H330Z"/><path class="l" d="M330 250Q318 250 318 262Q318 274 330 274 M470 350Q482 350 482 338Q482 326 470 326 M348 280H452 M348 298H452 M348 316H420"/>
+    <text class="k kb" x="400" y="394">Outorgada</text>
+    <path class="lb dr" d="M400 408V440 M390 430L400 442L410 430" style="transition-delay:.5s"/>
+    <use href="#pp" x="160" y="476"/><use href="#pp" x="220" y="476"/><use href="#pp" x="280" y="476"/><use href="#pp" x="340" y="476"/><use href="#pp" x="400" y="476"/><use href="#pp" x="460" y="476"/><use href="#pp" x="520" y="476"/><use href="#pp" x="580" y="476"/><use href="#pp" x="640" y="476"/>
+    <text class="k" x="400" y="560">imposta, sem votação</text>
+  </g>
+  <g data-on="1 3">
+    <path class="lb dr" d="M400 170V214 M190 256V214H610V256"/>
+    <use href="#col" transform="translate(160,260)"/><use href="#col" transform="translate(370,260)"/><use href="#col" transform="translate(580,260)"/>
+    <path class="l dr" d="M130 462H670 M116 476H684"/>
+    <text class="k" x="190" y="516">Legislativo</text><text class="k" x="400" y="516">Executivo</text><text class="k" x="610" y="516">Judicial</text>
+    <text class="k kb" x="400" y="566">4º Poder: Moderador, do Imperador</text>
+  </g>
+  <g data-on="2">
+    <path class="l pf dr" d="M220 196H580V560H220Z"/>
+    <text class="t" x="400" y="244">Art. 179</text><path class="l" d="M270 262H530"/>
+    <text class="ti st" x="258" y="306">liberdade</text><text class="ti st" x="258" y="342">segurança individual</text><text class="ti st" x="258" y="378">propriedade</text>
+    <path class="lb dr" d="M240 402H560V492H240Z" style="transition-delay:.7s"/>
+    <text class="ti st kb" x="258" y="438">XXXII: instrução primária</text><text class="ti st kb" x="258" y="470">gratuita a todos os cidadãos</text>
+    <text class="ks" x="400" y="532">direitos civis e políticos dos cidadãos</text>
+  </g>
+</g>
+
+<!-- rigidez -->
+<g class="sc" id="s2"><g data-on="0-">
+  <text class="k" x="400" y="96">Constituição de 1824</text>
+  <path class="l pf dr" d="M400 150Q300 130 180 150V470Q300 450 400 470Z"/><path class="l pf dr" d="M400 150Q500 130 620 150V470Q500 450 400 470Z"/>
+  <text class="k kb" x="290" y="200">Núcleo</text>
+  <text class="ti" x="290" y="240">limites e atribuições</text><text class="ti" x="290" y="266">dos Poderes</text><text class="ti" x="290" y="304">direitos políticos</text><text class="ti" x="290" y="330">e individuais</text>
+  <text class="k" x="510" y="200">O resto</text>
+  <text class="ti" x="510" y="240">tudo o que não</text><text class="ti" x="510" y="266">é matéria</text><text class="ti" x="510" y="292">constitucional</text>
+  <g class="lock" id="lockL" transform="translate(290,390)"><path class="l shk" d="M-11 0V-12A11 11 0 0 1 11 -12V0"/><rect class="l df" x="-18" y="0" width="36" height="28" rx="4"/></g>
+  <g class="lock open" id="lockR" transform="translate(510,390)"><path class="l shk" d="M-11 0V-12A11 11 0 0 1 11 -12V0"/><rect class="l df" x="-18" y="0" width="36" height="28" rx="4"/></g>
+  <g id="rigSeal" style="opacity:0;transition:opacity .5s"><circle class="fb" cx="352" cy="404" r="15"/><text class="ks" x="352" y="444" style="fill:var(--brass)">pétreas</text></g>
+  <text class="t" x="400" y="530" id="rigT">Semirrígida · 1824</text>
+  <text class="ks" x="400" y="566" id="rigS">núcleo com rito especial, resto por lei comum</text>
+</g></g>
+
+<!-- 1891 -->
+<g class="sc" id="s3">
+  <g data-on="0">
+    <text class="k kb" x="400" y="96">Promulgada · três Poderes</text>
+    <path class="l dr" d="M150 230L400 130L650 230Z M150 230H650V250H150Z"/>
+    <use href="#col" transform="translate(190,250)"/><use href="#col" transform="translate(370,250)"/><use href="#col" transform="translate(550,250)"/>
+    <path class="l dr" d="M150 452H650 M136 466H664"/>
+    <text class="k" x="220" y="504">Legislativo</text><text class="k" x="400" y="504">Executivo</text><text class="k" x="580" y="504">Judiciário</text>
+    <use href="#crown" transform="translate(170,566) rotate(-24) scale(.55)" opacity=".5"/>
+    <text class="k kr st" x="226" y="576">Poder Moderador: extinto</text>
+  </g>
+  <g data-on="1 3">
+    <text class="k kb" x="400" y="110">Federação + presidencialismo</text>
+    <g id="hexes"></g>
+    <text class="k" x="400" y="470">controle difuso: qualquer juiz</text>
+  </g>
+  <g data-on="2">
+    <text class="k kb" x="400" y="110">Eleição direta</text>
+    <g transform="translate(400,300) scale(1.7)"><rect class="l pf bal" x="-13" y="-52" width="26" height="32"/><use href="#urn"/></g>
+    <text class="k" x="400" y="490">exceção: o 1º Presidente</text><text class="k kr" x="400" y="520">eleito pelo Congresso</text>
+  </g>
+</g>
+
+<!-- 1934 -->
+<g class="sc" id="s4">
+  <g data-on="0 2">
+    <circle class="l dr" cx="190" cy="270" r="80"/><circle class="l dr" cx="400" cy="270" r="80" style="transition-delay:.4s"/><circle class="l dr" cx="610" cy="270" r="80" style="transition-delay:.8s"/>
+    <use href="#shield" transform="translate(190,270) scale(.85)"/><path class="lb dr" d="M170 268L186 284L214 250" style="transition-delay:1s"/>
+    <use href="#urn" transform="translate(400,262) scale(.85)"/><rect class="l pf" x="389" y="212" width="22" height="28" transform="rotate(8 400 226)"/>
+    <circle class="l" cx="610" cy="270" r="26"/><circle class="lb" cx="610" cy="270" r="9"/><path class="l" d="M636 270H648 M572 270H584 M610 232V244 M610 296V308 M628 252L637 243 M583 297L592 288 M592 252L583 243 M637 297L628 288"/>
+    <text class="t kb" x="190" y="396">MS</text><text class="t kb" x="400" y="396">JE</text><text class="t kb" x="610" y="396">TRABALHO</text>
+    <text class="k" x="190" y="430">mandado de</text><text class="k" x="190" y="454">segurança</text><text class="k" x="400" y="430">Justiça</text><text class="k" x="400" y="454">Eleitoral</text><text class="k" x="610" y="430">direitos</text><text class="k" x="610" y="454">trabalhistas</text>
+  </g>
+  <g data-on="0"><text class="k kb" x="400" y="130">Promulgada · social-democrática</text></g>
+  <g data-on="2"><text class="t" x="400" y="134">1934 =</text><text class="t kb" x="295" y="282">+</text><text class="t kb" x="505" y="282">+</text></g>
+  <g data-on="1">
+    <text class="k kb" x="400" y="130">Senado colaborador</text>
+    <path class="l dr" d="M135 400A165 165 0 0 1 465 400 M170 400A130 130 0 0 1 430 400 M205 400A95 95 0 0 1 395 400 M240 400A60 60 0 0 1 360 400 M125 400H475"/>
+    <path class="l dr" d="M535 400A55 55 0 0 1 645 400 M560 400A30 30 0 0 1 620 400 M525 400H655" style="transition-delay:.6s"/>
+    <path class="ld" d="M480 380H520"/>
+    <text class="t" x="300" y="452">Câmara</text><text class="t" x="590" y="452">Senado</text><text class="k" x="590" y="484">colabora</text>
+  </g>
+</g>
+
+<!-- 1937 -->
+<g class="sc" id="s5">
+  <g data-on="0-">
+    <text class="k kb" x="280" y="150">Outorgada</text><path class="lb dr" d="M280 162V192 M270 182L280 194L290 182"/>
+    <use href="#palace" transform="translate(110,204)"/>
+    <path class="lr dr" d="M130 322L430 420 M430 322L130 420" style="stroke-width:3"/>
+    <g class="lock" transform="translate(280,358)"><path class="l shk" d="M-11 0V-12A11 11 0 0 1 11 -12V0"/><rect class="l df" x="-18" y="0" width="36" height="28" rx="4"/></g>
+    <text class="k kr" x="280" y="500">Congresso fechado</text>
+  </g>
+  <g data-on="1-">
+    <path class="l df dr" d="M520 262H660V442H520Z" transform="rotate(7 590 352)"/><path class="l df dr" d="M514 250H654V430H514Z" transform="rotate(-4 584 340)"/><path class="l df dr" d="M510 240H650V420H510Z"/>
+    <text class="k" x="580" y="280" style="font-size:15px">Decreto-lei</text><path class="l" d="M530 304H630 M530 326H630 M530 348H630 M530 370H600"/>
+    <path class="lb dr" d="M700 190L628 392 M700 190Q730 250 652 322Q660 250 700 190"/>
+    <text class="k" x="590" y="500">decretos-leis</text>
+  </g>
+  <g data-on="2"><text class="k kb" x="400" y="566">1938 · Rio de Janeiro, a capital</text></g>
+</g>
+
+<!-- 1946 -->
+<g class="sc" id="s6">
+  <g data-on="0-">
+    <text class="k kb" x="400" y="150">Promulgada</text><path class="lb dr" d="M400 196V164 M390 174L400 162L410 174"/>
+    <path d="M386 424L414 424L470 480L330 480Z" fill="rgba(210,165,90,.28)"/>
+    <use href="#palace" transform="translate(230,204)"/>
+    <rect class="fb" x="386" y="344" width="28" height="80" opacity=".85"/>
+    <use href="#pp" x="220" y="566"/><use href="#pp" x="280" y="566"/><use href="#pp" x="340" y="566"/><use href="#pp" x="400" y="566"/><use href="#pp" x="460" y="566"/><use href="#pp" x="520" y="566"/><use href="#pp" x="580" y="566"/>
+  </g>
+  <g data-on="1">
+    <path class="lb dr" d="M400 210V300" style="stroke-dasharray:none"/>
+    <text class="t" x="312" y="516">Câmara</text><text class="t" x="488" y="516">Senado</text>
+    <text class="k kb" x="400" y="110">bicameralismo federativo</text>
+  </g>
+</g>
+
+<!-- 1967/69 -->
+<g class="sc" id="s7">
+  <g data-on="0">
+    <use href="#pp" x="400" y="70"/><text class="k kb st" x="430" y="92">Presidente</text>
+    <path class="lb dr" d="M400 170V118 M390 128L400 116L410 128"/>
+    <path class="l pf dr" d="M250 170H550V370H250Z"/><text class="k" x="400" y="206">Colégio Eleitoral</text>
+    <use href="#pp" x="310" y="270"/><use href="#pp" x="370" y="270"/><use href="#pp" x="430" y="270"/><use href="#pp" x="490" y="270"/>
+    <path class="lr dr" d="M120 412H680" style="stroke-width:3"/>
+    <g opacity=".55"><use href="#pp" x="160" y="450"/><use href="#pp" x="220" y="450"/><use href="#pp" x="280" y="450"/><use href="#pp" x="340" y="450"/><use href="#pp" x="400" y="450"/><use href="#pp" x="460" y="450"/><use href="#pp" x="520" y="450"/><use href="#pp" x="580" y="450"/><use href="#pp" x="640" y="450"/></g>
+    <text class="k kr" x="400" y="540">eleição indireta: o eleitor fica de fora</text>
+  </g>
+  <g data-on="1-">
+    <text class="k kb" x="400" y="130">Atos Institucionais</text>
+    <g class="t"><path class="l df dr" d="M150 200H290V390H150Z" transform="rotate(-8 220 295)"/><text x="212" y="300" transform="rotate(-8 220 295)">AI-1</text>
+    <path class="l df dr" d="M240 196H380V386H240Z" transform="rotate(-4 310 291)"/><text x="306" y="296" transform="rotate(-4 310 291)">AI-2</text>
+    <path class="l df dr" d="M330 194H470V384H330Z"/><text x="400" y="294">AI-3</text>
+    <path class="l df dr" d="M420 196H560V386H420Z" transform="rotate(4 490 291)"/><text x="494" y="296" transform="rotate(4 490 291)">AI-4</text>
+    <path class="lr df dr" d="M510 200H650V390H510Z" transform="rotate(8 580 295)"/><text class="kr" x="588" y="300" transform="rotate(8 580 295)">AI-5</text></g>
+    <text class="k" x="400" y="470">ao lado da Constituição de 1967/69</text>
+  </g>
+  <g data-on="2"><text class="ks" x="400" y="530">1967: votada sob pressão · EC nº 1/1969: outorgada</text></g>
+</g>
+
+<!-- 1988 -->
+<g class="sc" id="s8">
+  <g data-on="0">
+    <path class="lb dr" d="M250 380A150 150 0 0 1 550 380"/><path class="lb ray" d="M400 200V160 M300 240L272 212 M500 240L528 212 M240 320L202 306 M560 320L598 306"/>
+    <path class="l dr" d="M120 380H680"/>
+    <path class="l df" d="M400 300Q330 284 250 300V410Q330 394 400 410Z"/><path class="l df" d="M400 300Q470 284 550 300V410Q470 394 400 410Z"/><path class="l" d="M278 326Q330 316 376 326 M278 350Q330 340 376 350 M424 326Q470 316 522 326 M424 350Q470 340 522 350"/>
+    <text class="t" x="400" y="466">Constituição Cidadã</text><text class="k kb" x="400" y="500">promulgada em 5 · 10 · 1988</text>
+    <use href="#pp" x="220" y="550"/><use href="#pp" x="280" y="550"/><use href="#pp" x="340" y="550"/><use href="#pp" x="400" y="550"/><use href="#pp" x="460" y="550"/><use href="#pp" x="520" y="550"/><use href="#pp" x="580" y="550"/>
+  </g>
+  <g data-on="1">
+    <text class="k kb" x="400" y="110">Eleição direta</text>
+    <g transform="translate(400,300) scale(1.8)"><rect class="l pf bal" x="-13" y="-52" width="26" height="32"/><rect class="l pf bal b2" x="-13" y="-52" width="26" height="32"/><rect class="l pf bal b3" x="-13" y="-52" width="26" height="32"/><use href="#urn"/></g>
+    <use href="#pp" x="220" y="500"/><use href="#pp" x="280" y="500"/><use href="#pp" x="340" y="500"/><use href="#pp" x="400" y="500"/><use href="#pp" x="460" y="500"/><use href="#pp" x="520" y="500"/><use href="#pp" x="580" y="500"/>
+    <text class="k" x="400" y="580">o eleitor escolhe o Presidente</text>
+  </g>
+  <g data-on="2">
+    <text class="k kb" x="400" y="92">Cláusulas pétreas · art. 60, § 4º</text>
+    <g id="petreas"></g>
+    <text class="ks" x="250" y="278">forma federativa</text>
+    <text class="ks" x="550" y="278">separação dos Poderes</text>
+    <text class="ks" x="250" y="478">voto direto, secreto,</text><text class="ks" x="250" y="502">universal e periódico</text>
+    <text class="ks" x="550" y="478">direitos e garantias</text><text class="ks" x="550" y="502">individuais</text>
+  </g>
+</g>
+
+<!-- linha do tempo -->
+<g class="sc" id="s9"><g data-on="0-">
+  <text class="k kr" x="250" y="96">↓ outorgada</text><text class="k kb" x="550" y="96">↑ promulgada</text>
+  <path class="l dr" d="M110 330H690"/>
+  <g id="tlG"></g>
+  <text class="t" x="400" y="470" id="tlT"></text><text class="ks kb" x="400" y="510" id="tlS" style="fill:var(--brass)"></text><text class="ks" x="400" y="540" id="tlS2"></text>
+</g></g>
+
+<!-- reforma -->
+<g class="sc" id="s10">
+  <g data-on="0">
+    <text class="k" x="400" y="150">Emenda à Constituição de 1988</text>
+    <text class="big" x="150" y="320">1/3</text><text class="big" x="330" y="320">3/5</text><text class="big" x="490" y="320">2</text><text class="big" x="630" y="320">2</text>
+    <text class="k" x="150" y="366">propõe</text><text class="k" x="330" y="366">aprovam</text><text class="k" x="490" y="366">turnos</text><text class="k" x="630" y="366">Casas</text>
+    <path class="lb dr" d="M100 410H700"/>
+    <text class="ks" x="400" y="456">171 deputados ou 27 senadores bastam para propor</text>
+  </g>
+  <g data-on="1">
+    <text class="k" x="400" y="150">Câmara dos Deputados · um turno</text>
+    <rect id="votF" x="100" y="270" width="0" height="44" fill="rgba(210,165,90,.75)"/><rect class="l" x="100" y="270" width="600" height="44"/>
+    <path class="l" d="M460.2 244V340" style="stroke-dasharray:4 5"/><text class="ks" x="460" y="232" style="fill:var(--bone)">308 = três quintos</text>
+    <text class="t" x="400" y="400" id="votN"></text><text class="k" x="400" y="438" id="votS"></text>
+    <text class="ks" x="400" y="510">No Senado: 49 de 81 · dois turnos em cada Casa</text>
+  </g>
+  <g data-on="2">
+    <text class="k kr" x="400" y="130">nesses períodos, emenda proibida</text>
+    <use href="#shield" transform="translate(190,290)"/><use href="#shield" transform="translate(400,290)"/><use href="#shield" transform="translate(610,290)"/>
+    <path class="lr dr" d="M162 262L218 318 M218 262L162 318 M372 262L428 318 M428 262L372 318 M582 262L638 318 M638 262L582 318" style="stroke-width:3"/>
+    <text class="k" x="190" y="396">intervenção</text><text class="k" x="190" y="420">federal</text><text class="k" x="400" y="396">estado</text><text class="k" x="400" y="420">de defesa</text><text class="k" x="610" y="396">estado</text><text class="k" x="610" y="420">de sítio</text>
+  </g>
+  <g data-on="3">
+    <path class="l pf dr" d="M150 220H250V350H150Z"/><text class="k" x="200" y="292">PEC</text><path class="lr dr" d="M160 232L240 338 M240 232L160 338" style="stroke-width:3"/>
+    <path class="l dr" d="M270 286H330 M318 276L332 286L318 296"/><path class="lr" d="M350 246V326" style="stroke-width:4"/>
+    <path class="l pf dr" d="M390 190H650V380H390Z M390 232H650 M440 176V204 M600 176V204"/>
+    <text class="t" x="520" y="296">mesma sessão</text><text class="t" x="520" y="334">legislativa</text>
+    <text class="k kr" x="400" y="460">rejeitada: só na sessão seguinte</text>
+  </g>
+</g>
+
+<!-- constitucionalismo -->
+<g class="sc" id="s11">
+  <g data-on="0">
+    <path class="l pf dr" d="M290 140H510V200H290Z M306 140V200"/><text class="t" x="408" y="181">Direito</text>
+    <path class="ld" d="M340 200V262 M460 200V262"/>
+    <use href="#crown" transform="translate(400,310)"/>
+    <text class="k kb" x="400" y="420">governo limitado pelo Direito</text>
+    <text class="ks" x="250" y="476">separação de Poderes</text><text class="ks" x="550" y="476">garantia de direitos</text>
+    <path class="l" d="M400 452V488"/>
+  </g>
+  <g data-on="1">
+    <path class="l pf dr" d="M130 180H300V410H130Z"/><text class="t" x="215" y="246">Magna</text><text class="t" x="215" y="282">Carta</text><text class="k kb" x="215" y="328">1215</text><circle class="fr" cx="268" cy="376" r="17"/>
+    <path class="lb dr" d="M322 295H468 M454 284L470 295L454 306" style="transition-delay:.6s"/>
+    <path class="l pf dr" d="M490 180H670V410H490Z M506 180V410" style="transition-delay:1s"/><text class="t" x="588" y="246" style="font-size:26px">CF/1988</text><text class="k kb" x="588" y="290" style="font-size:16px">art. 5º, LIV</text><text class="ks" x="588" y="340">devido</text><text class="ks" x="588" y="364">processo legal</text>
+    <text class="k kr" x="400" y="480">no Brasil, expresso só em 1988</text>
+  </g>
+  <g data-on="2">
+    <path class="l dr" d="M400 170V410 M340 410H460 M250 200H550"/><circle class="fb" cx="400" cy="170" r="6"/>
+    <path class="l dr" d="M250 200L205 310H295Z M550 200L505 310H595Z M205 310Q250 340 295 310 M505 310Q550 340 595 310"/>
+    <use href="#pp" x="250" y="262"/><use href="#pp" x="550" y="262"/>
+    <text class="k kb" x="400" y="480">igualdade de condições</text><text class="ks" x="400" y="514">Tocqueville, observando os Estados Unidos</text>
+  </g>
+  <g data-on="3">
+    <path class="l pf dr" d="M120 160H370V420H120Z"/><path class="l pf dr" d="M430 160H680V420H430Z" style="transition-delay:.4s"/>
+    <text class="t" x="245" y="222">Rousseau</text><text class="t" x="555" y="222">Sieyès</text>
+    <path class="lb" d="M245 244V286 M235 276L245 288L255 276 M555 244V286 M545 276L555 288L565 276"/>
+    <text class="t kb" x="245" y="344" style="font-size:40px">POVO</text><text class="t kb" x="555" y="344" style="font-size:40px">NAÇÃO</text>
+    <text class="ks" x="245" y="388">soberania popular</text><text class="ks" x="555" y="388">soberania nacional</text>
+    <text class="k kr" x="400" y="484">não troque os dois</text>
+  </g>
+</g>
+
+<!-- macetes -->
+<g class="sc" id="s12"><g data-on="0-">
+  <text class="big" x="400" y="210">1 · 3 · 2 · 2</text>
+  <text class="ks" x="400" y="256">1/3 propõe · 3/5 aprovam · 2 turnos · 2 Casas</text>
+  <path class="lb dr" d="M250 310H550"/>
+  <text class="t kb" x="400" y="396" style="font-size:40px">MS + JE + TRABALHO</text>
+  <text class="ks" x="400" y="440">1934: mandado de segurança, Justiça Eleitoral</text><text class="ks" x="400" y="466">e direitos trabalhistas</text>
+</g></g>
+</svg></div>
+
+<style>
+#hud{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity 1.4s ease}
+#hud.on{opacity:1}
+#hud::after{content:"";position:absolute;inset:auto 0 0 0;height:56%;background:linear-gradient(to top,rgba(4,5,7,.96),rgba(4,5,7,.82) 45%,rgba(4,5,7,.35) 78%,rgba(4,5,7,0));z-index:-1}
+#clock{position:absolute;top:calc(env(safe-area-inset-top,0px) + 18px);left:max(20px,env(safe-area-inset-left,0px))}
+#yr{font-family:var(--display);font-size:clamp(1.6rem,6.2vw,2.2rem);line-height:1;color:var(--brass);font-variant-numeric:lining-nums tabular-nums;transition:opacity .35s}
+#loc{margin-top:9px;font-size:.62rem;font-weight:500;letter-spacing:.24em;text-transform:uppercase;color:var(--bone-dim);min-height:1em}
+#loc::before{content:"";display:block;width:18px;height:1px;background:var(--brass);margin-bottom:8px}
+#cap{position:absolute;left:0;right:0;bottom:0;padding:0 max(20px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 14px) max(20px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:11px}
+#line{margin:0;font-family:var(--display);font-weight:400;font-size:clamp(1.3rem,5.2vw,2.15rem);line-height:1.18;max-width:19em;text-wrap:balance;text-shadow:0 1px 22px rgba(0,0,0,.7);min-height:1.18em}
+#line .w{display:inline-block;opacity:0;transform:translateY(.3em);filter:blur(6px);transition:opacity .7s ease,transform .8s cubic-bezier(.2,.7,.2,1),filter .7s ease;white-space:pre}
+#line .w.on{opacity:1;transform:none;filter:none}#line .w.em{color:var(--brass);font-style:italic}
+#line.out .w,#small.out{opacity:0!important;transition-duration:.3s!important;transition-delay:0s!important}
+#small{margin:0;font-size:clamp(.92rem,3.6vw,1.05rem);line-height:1.5;max-width:34em;opacity:0;transition:opacity .9s ease;min-height:3em;text-wrap:pretty}
+#small.on{opacity:.9}
+#more{display:flex;align-items:center;gap:14px;min-height:14px}
+#pips{display:flex;gap:7px;align-items:center}
+#pips i{width:5px;height:5px;border-radius:50%;background:var(--bone);opacity:.28;transition:opacity .5s,background .5s}#pips i.on{opacity:1;background:var(--brass)}
+#cue{font-size:.6rem;font-weight:500;letter-spacing:.2em;text-transform:uppercase;color:var(--brass);border:1px solid rgba(210,165,90,.5);padding:3px 8px 2px;opacity:0;transition:opacity .6s}
+#cue.on{opacity:1}#cue.red{color:var(--red);border-color:rgba(217,115,90,.6)}
+.ctl{pointer-events:auto;display:none;align-items:center;gap:12px;max-width:30rem;height:44px}.ctl.on{display:flex}
+.ctl span{font-size:.58rem;font-weight:500;letter-spacing:.18em;text-transform:uppercase;color:var(--bone-dim);white-space:nowrap}
+.rng{flex:1;min-width:0;appearance:none;-webkit-appearance:none;background:transparent;height:44px;margin:0;cursor:ew-resize}
+.rng::-webkit-slider-runnable-track{height:1px;background:var(--rule)}.rng::-moz-range-track{height:1px;background:var(--rule)}
+.rng::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;margin-top:-13px;border-radius:50%;background:radial-gradient(circle,var(--brass) 0 4px,rgba(210,165,90,.16) 5px 100%);border:1px solid var(--brass)}
+.rng::-moz-range-thumb{width:24px;height:24px;border-radius:50%;background:radial-gradient(circle,var(--brass) 0 4px,rgba(210,165,90,.16) 5px 100%);border:1px solid var(--brass)}
+#nav{display:flex;align-items:center;gap:10px;pointer-events:auto;height:32px;margin-left:-12px}
+#back{width:44px;height:44px;font-family:var(--mono);font-size:1.1rem;color:var(--bone-dim);opacity:.75}#back:disabled{opacity:.15;cursor:default}
+#ticks{display:flex;gap:4px;align-items:center}
+#ticks button{width:13px;height:28px;position:relative}
+#ticks button::after{content:"";position:absolute;left:0;right:0;top:50%;height:1px;background:var(--bone);opacity:.25;transition:opacity .5s,background .5s}
+#ticks button.done::after{opacity:.6}#ticks button.cur::after{background:var(--brass);opacity:1;height:2px}
+#hint{margin-left:auto;white-space:nowrap;font-size:.58rem;letter-spacing:.18em;text-transform:uppercase;color:var(--bone-dim);opacity:.85}
+@media (min-width:800px){#cap{padding-left:max(44px,env(safe-area-inset-left,0px));padding-bottom:26px}#clock{left:max(44px,env(safe-area-inset-left,0px));top:34px}}
+@media (min-aspect-ratio:1/1){#line{max-width:15em}#small{max-width:26em}#hud::after{background:linear-gradient(to right,rgba(4,5,7,.9),rgba(4,5,7,.6) 32%,rgba(4,5,7,0) 52%),linear-gradient(to top,rgba(4,5,7,.9),rgba(4,5,7,0) 60%);height:100%}}
+@media (max-width:520px){#ticks button{width:9px}#hint{letter-spacing:.1em}}
+</style>
+<div id="hud">
+  <div id="clock"><div id="yr">1824</div><div id="loc">Império</div></div>
+  <div id="cap">
+    <p id="line" aria-live="polite"></p>
+    <p id="small"></p>
+    <div id="more"><div id="pips" aria-hidden="true"></div><span id="cue"></span></div>
+    <div id="c-rig" class="ctl"><span>Flexível</span><input id="rig" class="rng" type="range" min="0" max="2" step="1" value="1" aria-label="Tipo de constituição: flexível, semirrígida ou rígida"><span>Rígida</span></div>
+    <div id="c-tl" class="ctl"><span>1824</span><input id="tl" class="rng" type="range" min="0" max="6" step="1" value="0" aria-label="Percorrer as sete Constituições"><span>1988</span></div>
+    <div id="c-vot" class="ctl"><span>Votos sim</span><input id="vot" class="rng" type="range" min="0" max="513" step="1" value="250" aria-label="Votos favoráveis na Câmara"><span>513</span></div>
+    <div id="nav"><button id="back" type="button" aria-label="Cena anterior" disabled>&#8249;</button><div id="ticks"></div><span id="hint"></span></div>
+  </div>
+</div>
+
+<style>
+#loader{position:fixed;inset:0;background:linear-gradient(to top,rgba(4,5,7,.96),rgba(4,5,7,.8) 34%,rgba(4,5,7,.3) 64%,rgba(4,5,7,0));display:flex;flex-direction:column;justify-content:flex-end;padding:calc(env(safe-area-inset-top,0px) + 28px) max(24px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 36px) max(24px,env(safe-area-inset-left,0px));transition:opacity 1s ease;z-index:5}
+#loader.gone{opacity:0;pointer-events:none}
+#loader .date{font-family:var(--mono);font-weight:300;font-size:.68rem;letter-spacing:.18em;color:var(--bone-dim);text-transform:uppercase;margin-bottom:auto}
+#loader h1{font-family:var(--display);font-weight:400;font-size:clamp(2.4rem,11vw,5.4rem);line-height:1;letter-spacing:-.02em;margin:0 0 .35em;text-wrap:balance}
+#loader h1 em{font-style:italic;color:var(--brass)}
+#loader .sub{font-size:clamp(.95rem,3.8vw,1.12rem);line-height:1.5;opacity:.85;max-width:26em;margin:0 0 1.6rem}
+#begin{align-self:flex-start;min-height:52px;padding:0 30px 0 26px;border:1px solid var(--brass);background:rgba(4,5,7,.45);font-size:.72rem;font-weight:500;letter-spacing:.3em;text-transform:uppercase;display:flex;align-items:center;gap:14px;transition:background .3s,color .3s}
+#begin:hover{background:var(--brass);color:var(--ink)}#begin::after{content:"";width:22px;height:1px;background:currentColor}
+#note{margin-top:14px;font-size:.74rem;color:var(--bone-dim)}
+@media (min-width:800px){#loader{padding-left:44px;padding-bottom:60px}}
+@media (min-aspect-ratio:1/1){#loader{background:linear-gradient(to right,rgba(4,5,7,.92),rgba(4,5,7,.6) 36%,rgba(4,5,7,0) 60%)}}
+</style>
+<div id="loader">
+  <div class="date">Direito Constitucional &middot; História das Constituições</div>
+  <h1>Sete Constituições, <em>um país</em></h1>
+  <p class="sub">De 1824 a 1988: quem escreveu cada uma, o que mudou e onde a prova tenta enganar você. Um filme interativo curto, de uns sete minutos.</p>
+  <button id="begin" type="button">Começar</button>
+  <div id="note">Toque ou aperte espaço para avançar. Seta esquerda ou deslize para voltar.</div>
+</div>
+
+<script>
+"use strict";
+const $=s=>document.querySelector(s),NS='http://www.w3.org/2000/svg';
+const el=(tag,attrs,parent,txt)=>{const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(txt!=null)e.textContent=txt;parent.appendChild(e);return e};
+
+/* ---------- roteiro ---------- */
+const SC=[
+{id:'s1',y:'1824',loc:'Império',b:[
+ {l:'A primeira Constituição do Brasil veio _de cima para baixo._',s:'Foi outorgada: imposta por D. Pedro I, sem votação de uma assembleia. A Constituinte de 1823 tinha sido dissolvida.',cue:'Cai muito'},
+ {l:'Ela tinha _quatro Poderes,_ não três.',s:'Legislativo, Executivo, Judicial e o Moderador, que ficava com o Imperador, acima dos outros.',cue:'Cai muito'},
+ {l:'E já trazia uma _lista de direitos._',s:'Está no art. 179. O inciso XXXII garantia instrução primária gratuita a todos os cidadãos. Se a alternativa disser que em 1824 não havia direitos, está errada.',cue:'Pegadinha'},
+ {l:'Na prova: “promulgada por assembleia, com três Poderes”.',s:'Duas vezes errado. Foi outorgada pelo Imperador e tinha quatro Poderes, contando o Moderador.',cue:'Exemplo'}]},
+{id:'s2',y:'1824',loc:'Rigidez · art. 178',b:[
+ {l:'Só uma parte dela era _difícil de mudar._',s:'Era constitucional apenas o que tratava dos limites e atribuições dos Poderes e dos direitos políticos e individuais. O resto mudava por lei ordinária, a lei comum.',cue:'Cai muito'},
+ {l:'Arraste e compare os _três tipos._',s:'Flexível: tudo muda por lei comum. Semirrígida: só o núcleo tem rito especial. Rígida: tudo exige emenda.',cue:'Experimente',ctl:'rig'},
+ {l:'Semirrígida _não é_ costumeira.',s:'Também não quer dizer que se altera por lei complementar, plebiscito ou referendo. Quer dizer só isto: uma parte é rígida e a outra é flexível.',cue:'Pegadinha'},
+ {l:'No Império, uma lei comum reorganizou um órgão administrativo.',s:'Valeu como lei ordinária, porque o tema estava fora do núcleo constitucional.',cue:'Exemplo'}]},
+{id:'s3',y:'1891',loc:'1ª República',b:[
+ {l:'Cai a coroa, e com ela o _quarto Poder._',s:'A Constituição de 1891 foi promulgada, isto é, feita por representantes do povo. Ficam três Poderes: é o fim do Moderador.'},
+ {l:'O país vira _federação,_ e qualquer juiz pode examinar a lei.',s:'Federação e presidencialismo. O controle judicial era difuso: cada juiz, no caso que julgava, podia deixar de aplicar uma lei contrária à Constituição.'},
+ {l:'O Presidente passa a ser escolhido _pelo voto direto._',s:'Com uma exceção: o primeiro Presidente foi eleito pelo Congresso.'},
+ {l:'Em 1892, um juiz do interior deixa de aplicar uma lei.',s:'Ele a considerou contrária à Constituição. É o controle difuso de 1891 funcionando.',cue:'Exemplo'}]},
+{id:'s4',y:'1934',loc:'Social-democrática',b:[
+ {l:'1934 traz _três novidades_ de uma vez.',s:'Promulgada e social-democrática, criou o mandado de segurança, a Justiça Eleitoral e os direitos trabalhistas.',cue:'Cai muito'},
+ {l:'E o Senado vira _coadjuvante._',s:'Em 1934, o Senado era apenas colaborador da Câmara dos Deputados.',cue:'Cai muito'},
+ {l:'Grave assim: _MS + JE + TRABALHO._',s:'Em 1935, um trabalhador invoca um direito trabalhista e um cidadão impetra mandado de segurança. As duas coisas nasceram em 1934.',cue:'Macete'}]},
+{id:'s5',y:'1937',loc:'Estado Novo',glow:'170,70,50',b:[
+ {l:'1937: o Congresso _fecha as portas._',s:'A Constituição do Estado Novo foi outorgada. De novo, de cima para baixo.'},
+ {l:'O Presidente governa por _decretos-leis._',s:'Sem Legislativo funcionando, a norma saía direto da mesa do Presidente.'},
+ {l:'Em 1938, a capital não tinha Congresso funcionando.',s:'A capital era o Rio de Janeiro; Brasília só seria inaugurada em 1960. O Presidente baixava decretos-leis.',cue:'Exemplo'}]},
+{id:'s6',y:'1946',loc:'Redemocratização',b:[
+ {l:'1946: as portas _se abrem de novo._',s:'Promulgada, a Constituição de 1946 redemocratizou o país.'},
+ {l:'E voltam as _duas Casas._',s:'Ela restabeleceu o bicameralismo federativo: Câmara e Senado legislando juntos na federação.'}]},
+{id:'s7',y:'1967/69',loc:'Regime militar',glow:'170,70,50',b:[
+ {l:'O eleitor fica _do lado de fora_ da escolha.',s:'Eleição indireta: o Presidente era escolhido por um Colégio Eleitoral, não pelo voto do cidadão.'},
+ {l:'E, junto do texto, os _Atos Institucionais._',s:'A Constituição de 1967/69 conviveu com os Atos Institucionais do regime militar.'},
+ {l:'Em 1970, quem escolhia o Presidente era o Colégio Eleitoral.',s:'Detalhe que aparece em prova: o texto de 1967 foi votado por um Congresso sob pressão, e a Emenda nº 1, de 1969, foi outorgada por uma junta militar.',cue:'Exemplo'}]},
+{id:'s8',y:'1988',loc:'A Cidadã',glow:'235,185,95',b:[
+ {l:'5 de outubro de 1988: nasce a _Constituição Cidadã._',s:'Promulgada, de baixo para cima, por uma Assembleia Constituinte.'},
+ {l:'O eleitor volta a escolher _diretamente._',s:'Eleição direta. Em 1990, o eleitor já votava sob a Constituição de 1988.',cue:'Exemplo'},
+ {l:'Ela é _rígida,_ e tem pontos que ninguém pode abolir.',s:'São as cláusulas pétreas: forma federativa, voto direto, secreto, universal e periódico, separação dos Poderes e direitos e garantias individuais.'}]},
+{id:'s9',y:'1824–88',loc:'Linha do tempo',b:[
+ {l:'Sete textos. A pergunta da prova é sempre: _quem escreveu?_',s:'Arraste pelos anos. Seta para baixo: outorgada, imposta. Seta para cima: promulgada, votada por representantes.',cue:'Experimente',ctl:'tl'},
+ {l:'Outorgadas: _1824 e 1937._',s:'Promulgadas: 1891, 1934, 1946 e 1988. No regime militar, 1967 foi votada sob pressão e a Emenda de 1969 foi outorgada.',cue:'Macete',ctl:'tl'}]},
+{id:'s10',y:'Hoje',loc:'Reforma · CF/1988, art. 60',b:[
+ {l:'Mudar a Constituição hoje: _um, três, dois, dois._',s:'Um terço propõe, três quintos aprovam, em dois turnos, nas duas Casas. O Presidente e mais da metade das Assembleias Legislativas também podem propor.',cue:'Macete'},
+ {l:'Arraste os votos e encontre os _três quintos._',s:'Na Câmara são 308 de 513. No Senado, 49 de 81. E a conta precisa fechar duas vezes em cada Casa.',cue:'Experimente',ctl:'vot'},
+ {l:'Há momentos em que _não se emenda._',s:'Durante intervenção federal, estado de defesa ou estado de sítio, a Constituição não pode ser emendada.'},
+ {l:'Proposta rejeitada _não volta_ na mesma sessão legislativa.',s:'Emenda rejeitada em março só pode ser reapresentada na sessão legislativa seguinte. E, havendo estado de sítio, nem se vota emenda.',cue:'Exemplo'}]},
+{id:'s11',y:'A ideia',loc:'Constitucionalismo',b:[
+ {l:'Constitucionalismo: o governo _abaixo da lei._',s:'É o movimento que exige governo limitado pelo Direito, separação de Poderes e garantia de direitos.'},
+ {y:'1215',l:'O devido processo legal nasce na _Magna Carta._',s:'No Brasil, só ficou expresso em 1988, no art. 5º, LIV. Se a alternativa disser 1824, está errada.',cue:'Pegadinha'},
+ {y:'1835',l:'Tocqueville viu nos Estados Unidos a _igualdade de condições._',s:'Foi o traço que ele destacou ao observar a sociedade americana.'},
+ {y:'Soberania',l:'_Rousseau_ fala em povo; _Sieyès,_ em nação.',s:'Rousseau: soberania popular. Sieyès: soberania nacional, com a nação como titular do poder constituinte. Atenção: o seu resumo trazia os dois trocados; aqui está como a doutrina ensina.',cue:'Correção'}]},
+{id:'s12',y:'Revisão',loc:'Como memorizar',b:[
+ {l:'Dois macetes para levar _para a prova._',s:'Reforma hoje: 1/3 propõe, 3/5 aprovam, 2 turnos, 2 Casas. E 1934 = MS + JE + TRABALHO.',cue:'Macete'},
+ {l:'Qual Constituição criou a Justiça Eleitoral, o mandado de segurança e os direitos trabalhistas?',s:'Você lembra do macete e marca 1934. Toque para rever desde o início.',cue:'Exemplo'}]}
+];
+
+/* ---------- peças geradas ---------- */
+(()=>{ // federação: 20 estados, um juiz em cada
+  const g=$('#hexes'),rows=[4,5,6,5];let n=0;
+  rows.forEach((c,r)=>{for(let j=0;j<c;j++){const x=400+(j-(c-1)/2)*66,y=186+r*57;let d='';
+    for(let k=0;k<6;k++){const a=(30+60*k)*Math.PI/180;d+=(k?'L':'M')+(x+36*Math.cos(a)).toFixed(1)+' '+(y+36*Math.sin(a)).toFixed(1)}
+    el('path',{class:'l dr',d:d+'Z',style:'transition-delay:'+(n*.04)+'s'},g);
+    el('use',{href:'#scl',class:'lamp',transform:`translate(${x},${y})`,style:'transition-delay:'+(1+n*.07)+'s'},g);n++}});
+})();
+(()=>{ // cláusulas pétreas: quatro cadeados
+  const g=$('#petreas');[[250,180],[550,180],[250,380],[550,380]].forEach(([x,y],i)=>{
+    el('circle',{class:'l dr',cx:x,cy:y,r:54,style:'transition-delay:'+i*.25+'s'},g);
+    const k=el('g',{class:'lock',transform:`translate(${x},${y-6})`},g);
+    el('path',{class:'l shk',d:'M-11 0V-12A11 11 0 0 1 11 -12V0'},k);el('rect',{class:'l df',x:-18,y:0,width:36,height:28,rx:4},k)});
+})();
+const TL=[['1824','Império','d','outorgada por D. Pedro I','4 Poderes · semirrígida · direitos no art. 179'],
+['1891','1ª República','u','promulgada','federação · presidencialismo · controle difuso'],
+['1934','social-democrática','u','promulgada','MS + JE + direitos trabalhistas'],
+['1937','Estado Novo','d','outorgada','decretos-leis · Congresso fechado'],
+['1946','redemocratização','u','promulgada','bicameralismo federativo de volta'],
+['1967/69','regime militar','b','1967 votada sob pressão · EC nº 1/1969 outorgada','eleição indireta · Atos Institucionais'],
+['1988','a Cidadã','u','promulgada em 5.10.1988','eleição direta · rígida · cláusulas pétreas']];
+const tlN=[];
+(()=>{const g=$('#tlG'),dn=x=>`M${x} 240V304 M${x-9} 292L${x} 306L${x+9} 292`,up=x=>`M${x} 306V242 M${x-9} 254L${x} 240L${x+9} 254`;
+  TL.forEach((t,i)=>{const x=110+i*96.67,n=el('g',{class:'tn'},g);
+    if(t[2]==='d')el('path',{class:'lr',d:dn(x)},n);else if(t[2]==='u')el('path',{class:'lb',d:up(x)},n);
+    else{el('path',{class:'lb',d:up(x-11),style:'stroke-dasharray:4 5'},n);el('path',{class:'lr',d:dn(x+11)},n)}
+    el('circle',{cx:x,cy:330,r:5},n);el('text',{class:'ks',x:x,y:372},n,t[0]);tlN.push(n)});
+})();
+document.querySelectorAll('.dr').forEach(e=>e.setAttribute('pathLength','1'));
+
+function setRig(v){v=+v;$('#lockL').classList.toggle('open',v<1);$('#lockR').classList.toggle('open',v<2);$('#rigSeal').style.opacity=v===2?1:0;
+  $('#rigT').textContent=['Flexível','Semirrígida · 1824','Rígida · 1988'][v];
+  $('#rigS').textContent=['tudo muda por lei comum','núcleo com rito especial, resto por lei comum','tudo exige emenda, e uma parte é pétrea'][v]}
+function setTL(v){v=+v;tlN.forEach((n,i)=>n.classList.toggle('act',i===v));const t=TL[v];$('#tlT').textContent=t[0]+' · '+t[1];$('#tlS').textContent=t[3];$('#tlS2').textContent=t[4];$('#tlS').style.fill=t[2]==='d'?'var(--red)':'var(--brass)'}
+function setVot(v){v=+v;$('#votF').setAttribute('width',(600*v/513).toFixed(1));$('#votN').textContent=v+' de 513 votos';const ok=v>=308,s=$('#votS');
+  s.textContent=ok?'aprovada neste turno':'faltam '+(308-v)+': rejeitada';s.setAttribute('class','k '+(ok?'kb':'kr'))}
+$('#rig').addEventListener('input',e=>setRig(e.target.value));$('#tl').addEventListener('input',e=>setTL(e.target.value));$('#vot').addEventListener('input',e=>setVot(e.target.value));
+setRig(1);setTL(0);setVot(250);
+
+/* ---------- motor ---------- */
+let si=-1,bi=0,capT=0,stT=0,started=false;
+const stage=$('#stage'),line=$('#line'),small=$('#small'),ticks=$('#ticks');
+SC.forEach((s,i)=>{const b=document.createElement('button');b.type='button';b.setAttribute('aria-label','Ir para '+s.y+', '+s.loc);b.addEventListener('click',e=>{e.stopPropagation();go(i,0)});ticks.appendChild(b)});
+const match=(spec,b)=>spec.split(' ').some(t=>{if(t.includes('-')){const[a,z]=t.split('-');return b>=+a&&b<=(z===''?99:+z)}return +t===b});
+function applyOn(){const g=$('#'+SC[si].id);g.querySelectorAll('[data-on]').forEach(e=>e.classList.toggle('on',match(e.dataset.on,bi)))}
+function setCap(b){clearTimeout(capT);line.classList.add('out');small.classList.add('out');
+  capT=setTimeout(()=>{line.textContent='';let em=false,n=0;
+    b.l.split(' ').forEach(w=>{let st=false,en=false;if(w[0]==='_'){st=true;w=w.slice(1)}if(w.endsWith('_')){en=true;w=w.slice(0,-1)}if(st)em=true;
+      const sp=document.createElement('span');sp.className='w'+(em?' em':'');sp.textContent=w+' ';sp.style.transitionDelay=(n++*.045)+'s';line.appendChild(sp);if(en)em=false});
+    small.textContent=b.s;line.classList.remove('out');small.classList.remove('out','on');
+    void line.offsetWidth;line.querySelectorAll('.w').forEach(w=>w.classList.add('on'));setTimeout(()=>small.classList.add('on'),450)},started?320:0)}
+function go(nsi,nbi){
+  const changed=nsi!==si;si=nsi;bi=nbi;const s=SC[si],b=s.b[bi];
+  $('#yr').textContent=b.y||s.y;$('#loc').textContent=s.loc;
+  document.documentElement.style.setProperty('--glow',s.glow||'210,165,90');
+  $('#pips').innerHTML=s.b.map((_,i)=>'<i'+(i<=bi?' class="on"':'')+'></i>').join('');
+  [...ticks.children].forEach((t,i)=>{t.classList.toggle('cur',i===si);t.classList.toggle('done',i<si)});
+  const cue=$('#cue');cue.textContent=b.cue||'';cue.classList.toggle('on',!!b.cue);cue.classList.toggle('red',b.cue==='Pegadinha'||b.cue==='Correção');
+  for(const k of['rig','tl','vot'])$('#c-'+k).classList.toggle('on',b.ctl===k);
+  $('#back').disabled=si===0&&bi===0;
+  $('#hint').textContent=b.ctl?'Arraste, depois toque':(si===SC.length-1&&bi===s.b.length-1?'Toque para rever':'Toque para avançar');
+  setCap(b);clearTimeout(stT);
+  if(changed){stage.classList.add('fade');stT=setTimeout(()=>{document.querySelectorAll('.sc').forEach(g=>g.classList.toggle('cur',g.id===s.id));
+    $('#'+s.id).querySelectorAll('[data-on]').forEach(e=>e.classList.remove('on'));void stage.offsetWidth;stage.classList.remove('fade');requestAnimationFrame(()=>requestAnimationFrame(applyOn))},started?400:0)}
+  else applyOn();
+  started=true;
+}
+function next(){if(si<0)return;const s=SC[si];if(bi<s.b.length-1)go(si,bi+1);else if(si<SC.length-1)go(si+1,0);else go(0,0)}
+function back(){if(si<0)return;if(bi>0)go(si,bi-1);else if(si>0)go(si-1,SC[si-1].b.length-1)}
+$('#back').addEventListener('click',e=>{e.stopPropagation();back()});
+$('#begin').addEventListener('click',e=>{e.stopPropagation();$('#loader').classList.add('gone');$('#hud').classList.add('on');go(0,0)});
+let px=null;
+addEventListener('pointerdown',e=>{px=e.target.closest('button,input,.ctl,#loader')?null:e.clientX});
+addEventListener('pointerup',e=>{if(px==null)return;const dx=e.clientX-px;px=null;if(dx>50)back();else if(dx<-50||Math.abs(dx)<14)next()});
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;
+  if(si<0){if(e.key==='Enter'||e.key===' '){e.preventDefault();$('#begin').click()}return}
+  if(e.key===' '||e.key==='ArrowRight'||e.key==='Enter'){if(e.target.tagName==='BUTTON'&&e.key!=='ArrowRight')return;e.preventDefault();next()}
+  else if(e.key==='ArrowLeft'){e.preventDefault();back()}});
+
+/* ---------- poeira à luz da lamparina ---------- */
+(()=>{const c=$('#dust'),x=c.getContext('2d');let W,H,P=[];
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  const rs=()=>{W=c.width=innerWidth;H=c.height=innerHeight};rs();addEventListener('resize',rs);
+  for(let i=0;i<70;i++)P.push({x:Math.random(),y:Math.random(),r:.4+Math.random()*1.3,v:.00012+Math.random()*.0003,p:Math.random()*6.28});
+  (function f(t){x.clearRect(0,0,W,H);for(const p of P){p.y-=p.v;if(p.y<-.02)p.y=1.02;const px=(p.x+Math.sin(t*.0003+p.p)*.012)*W;
+    x.globalAlpha=.1+.22*(.5+.5*Math.sin(t*.001+p.p));x.fillStyle='#efe5d0';x.beginPath();x.arc(px,p.y*H,p.r,0,6.28);x.fill()}requestAnimationFrame(f)})(0);
+})();
+</script>
+</body></html>
