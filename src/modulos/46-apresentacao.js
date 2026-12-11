@@ -236,8 +236,9 @@ ${ramos}`;
     }
   }
   // a página inteira que vai para o quadro: o motor com o conteúdo no lugar de DADOS
-  function __apHtml(doc, map) {
-    let dados = { t: doc.t || map.nome || "Apresentação", sub: doc.sub || "", sobre: [map.disc, map.nome].filter(Boolean).join(" · "), cenas: doc.cenas };
+  function __apHtml(doc, map, page) {
+    let onde = String(page?.titulo || map.nome || "").slice(0, 70),
+      dados = { t: doc.t || map.nome || "Apresentação", sub: doc.sub || "", sobre: [map.disc, onde].filter(Boolean).join(" · "), cenas: doc.cenas };
     return __apMotor.replace("/*DADOS*/null", () => JSON.stringify(dados).replace(/</g, "\\u003c"));
   }
 
@@ -292,7 +293,7 @@ ${ramos}`;
       lida = __mpRead(page),
       busy = !!__apS.busy[page.id],
       err = __apS.err[page.id] || "",
-      html = __rdR.useMemo(() => (ger ? __apHtml(ger, map) : ""), [ger, map.nome, map.disc]),
+      html = __rdR.useMemo(() => (ger ? __apHtml(ger, map, page) : ""), [ger, map.nome, map.disc, page.titulo]),
       quadros = ger ? ger.cenas.reduce((a, c) => a + c.b.length, 0) : 0,
       velha = !!ger && lida && ger.sig !== __mxSig(page),
       como = "Toque no filme para avançar. No computador, espaço avança e a seta para a esquerda volta.",
