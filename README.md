@@ -64,8 +64,8 @@ src/
     43-entendimento-do-ramo.js  entendimento de cada ramo, com sugestão do Claude
     44-incidencia-do-ramo.js  incidência de cada ramo, pelo relatório em PDF e pela imagem
     45-podcast-do-mapa.js  aba Podcast do mapa: um episódio por página, escrito pelo Claude e lido em voz alta
-    46-apresentacao.js    aba Apresentação do mapa: um filme interativo por página, num quadro isolado
-  apresentacoes/          apresentações prontas, uma página HTML cada (entram no app.js pelo build)
+    46-apresentacao.js    aba Apresentação do mapa: um filme interativo por página, pronto ou gerado pelo Claude
+  apresentacoes/          apresentações prontas, uma página HTML cada, e _motor.html, o motor das geradas (entram no app.js pelo build)
   90-nucleo-2.js          resto do núcleo: Material, Erros, Professor, Desempenho, Adicionar, rotas
   app.css                 estilos
   index.html              trecho de página publicado no claude.ai

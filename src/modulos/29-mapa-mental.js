@@ -119,6 +119,8 @@
   async function __mpDropImg(p) {
     // as anotações à caneta da página (módulo 42) vão junto
     __cnDrop(p.id);
+    // e a apresentação gerada para ela (módulo 46)
+    __apDrop(p.id);
     try {
       if (p.asset) {
         let a = __qdStore.assets || (await ka("assets"));
