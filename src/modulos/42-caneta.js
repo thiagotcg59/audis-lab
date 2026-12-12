@@ -1,15 +1,18 @@
   // Caneta (módulo 42): na aba Explicações de uma página de mapa, o aluno escreve e marca por cima do texto, com a
-  // caneta do tablet, o dedo ou o mouse. Ferramentas: caneta, marca-texto e borracha (apaga o traço inteiro).
+  // caneta do tablet, o dedo ou o mouse. Ferramentas: caneta, lápis (a espessura acompanha a pressão da caneta),
+  // marca-texto, rabisco (não é guardado: some sozinho depois de alguns segundos) e borracha (apaga o traço inteiro).
   // Coleção "tinta", um documento por página de mapa (mesmo id da página): { mid, up, tr: [traço] }.
-  // Traço: { a, w, t, c, d, e, o, k }
+  // Traço: { a, w, t, c, d, e, o, k, p }
   //   a  âncora, o bloco de texto da aba Explicações mais perto do traço: "h-" título do ramo, "x-" explicação do
   //      ramo, "e-" exemplo do ramo (+ id do ramo); "a-" afirmação, "s-" explicação da afirmação, "g-" exemplo da
   //      afirmação (+ id da afirmação). O traço fica preso a esse bloco e anda junto quando entra texto novo antes
   //      dele. Traços antigos, feitos quando a caneta ficava na aba Ramos, têm "r-" + id do ramo ou "i-" + id da
   //      afirmação: continuam valendo e são desenhados no título e na afirmação (__cnMede);
   //   w  largura da âncora quando o traço foi feito: em outra largura de tela o traço é desenhado na mesma proporção;
-  //   t  "p" caneta ou "m" marca-texto; c  índice da cor em __cnCores[t]; k  cor escolhida fora da lista ("#rrggbb");
-  //   e  espessura em pixels e o  opacidade (só marca-texto); sem eles valem os de __cnPad;
+  //   t  "p" caneta, "l" lápis ou "m" marca-texto; c  índice da cor em __cnCores[t]; k  cor escolhida fora da lista
+  //      ("#rrggbb");
+  //   e  espessura em pixels e o  opacidade (marca-texto e lápis); sem eles valem os de __cnPad;
+  //   p  só no lápis feito com caneta que sente pressão: um algarismo de 1 a 9 por ponto (a força naquele ponto);
   //   d  pontos a partir do canto da âncora, em meios pixels, cada um como diferença do anterior: "x y dx dy dx dy".
   // Traço de bloco que não existe mais (ramo ou afirmação excluídos, explicação apagada) sai na próxima gravação.
   // O documento não passa de __cnMax.
@@ -17,18 +20,34 @@
   // cores novas entram no fim: os traços guardam o índice
   var __cnCores = {
     p: ["#22262a", "#1d4fd8", "#d02f2f", "#1f8a4c", "#7a3fc4", "#e07a10"],
+    l: ["#4b5057", "#1d4fd8", "#d02f2f", "#1f8a4c", "#7a3fc4", "#e07a10"],
+    r: ["#d02f2f", "#1d4fd8", "#22262a", "#1f8a4c", "#7a3fc4", "#e07a10"],
     m: ["#ffe14d", "#9be58a", "#ff9ec4", "#8fd3ff", "#ffb86b", "#cbb2ff"],
   };
   var __cnNomes = {
     p: ["Preto", "Azul", "Vermelho", "Verde", "Roxo", "Laranja"],
+    l: ["Grafite", "Azul", "Vermelho", "Verde", "Roxo", "Laranja"],
+    r: ["Vermelho", "Azul", "Preto", "Verde", "Roxo", "Laranja"],
     m: ["Amarelo", "Verde", "Rosa", "Azul", "Laranja", "Lilás"],
   };
   // Ajustes de cada ferramenta, guardados por aparelho em __cnCfK. reta: marca-texto quase reto vira linha reta,
   // encaixada na linha de texto e nas palavras que cobre (__cnGrifo);
-  // b.e é o raio da borracha.
-  var __cnPad = { p: { e: 2.2, c: 0, k: "" }, m: { e: 18, o: 0.5, c: 0, k: "", reta: !0 }, b: { e: 9 } };
+  // pr: o lápis engrossa e afina com a pressão da caneta; s: segundos até o rabisco sumir; b.e é o raio da borracha.
+  var __cnPad = {
+    p: { e: 2.2, c: 0, k: "" },
+    l: { e: 2.6, o: 0.8, c: 0, k: "", pr: !0 },
+    m: { e: 18, o: 0.5, c: 0, k: "", reta: !0 },
+    r: { e: 3, c: 0, k: "", s: 5 },
+    b: { e: 9 },
+  };
   // [mínimo, máximo, passo]
-  var __cnLim = { p: { e: [0.8, 10, 0.2] }, m: { e: [6, 32, 1], o: [0.15, 0.9, 0.05] }, b: { e: [4, 30, 1] } };
+  var __cnLim = {
+    p: { e: [0.8, 10, 0.2] },
+    l: { e: [1, 8, 0.2], o: [0.3, 1, 0.05] },
+    m: { e: [6, 32, 1], o: [0.15, 0.9, 0.05] },
+    r: { e: [1, 10, 0.2], s: [2, 30, 1] },
+    b: { e: [4, 30, 1] },
+  };
   var __cnCfK = "audis:cn-ajustes";
   var __cnMax = 235e3;
   var __cnLSK = "audis:cn-dedo";
@@ -52,22 +71,22 @@
   }
   function __cnCfg(v) {
     let o = {};
-    for (let t of ["p", "m", "b"]) {
+    for (let t of ["p", "l", "m", "r", "b"]) {
       let x = (v && typeof v == "object" && v[t]) || {},
         d = __cnPad[t];
       o[t] = { ...d, e: __cnNum(x.e, __cnLim[t].e, d.e) };
       if (t === "b") continue;
       o[t].c = __cnCores[t][x.c] ? x.c : 0;
       o[t].k = __cnHex(x.k) ? x.k : "";
-      if (t === "m") {
-        o[t].o = __cnNum(x.o, __cnLim.m.o, d.o);
-        o[t].reta = x.reta !== !1;
-      }
+      __cnLim[t].o && (o[t].o = __cnNum(x.o, __cnLim[t].o, d.o));
+      t === "m" && (o[t].reta = x.reta !== !1);
+      t === "l" && (o[t].pr = x.pr !== !1);
+      t === "r" && (o[t].s = __cnNum(x.s, __cnLim.r.s, d.s));
     }
     return o;
   }
   function __cnOk(s) {
-    return !!s && typeof s.a == "string" && typeof s.d == "string" && /^-?\d+( -?\d+)+$/.test(s.d) && s.w > 0 && (s.t === "p" || s.t === "m");
+    return !!s && typeof s.a == "string" && typeof s.d == "string" && /^-?\d+( -?\d+)+$/.test(s.d) && s.w > 0 && (s.t === "p" || s.t === "m" || s.t === "l");
   }
   function __cnInit() {
     if (__cnS.ready) return;
@@ -180,6 +199,37 @@
     for (let i = 1; i < n - 1; i++)
       d += "Q" + r(pts[i][0]) + " " + r(pts[i][1]) + " " + r((pts[i][0] + pts[i + 1][0]) / 2) + " " + r((pts[i][1] + pts[i + 1][1]) / 2);
     return d + "L" + r(pts[n - 1][0]) + " " + r(pts[n - 1][1]);
+  }
+  // espessura em cada ponto do lápis: prs é a força (0 a 1) de cada ponto, alisada com os vizinhos
+  function __cnLarg(prs, e) {
+    return prs.map((v, i) => {
+      let a = prs[i - 1] ?? v,
+        b = prs[i + 1] ?? v;
+      return e * (0.3 + 0.7 * Math.max(0.05, Math.min(1, (a + 2 * v + b) / 4)));
+    });
+  }
+  // contorno de um traço de espessura variável (ws: espessura em cada ponto), para pintar por dentro
+  function __cnFita(pts, ws) {
+    let n = pts.length;
+    if (n < 2) {
+      let r = Math.max(0.3, ws[0] / 2),
+        x = pts[0][0],
+        y = pts[0][1];
+      return "M" + (x - r) + " " + y + "a" + r + " " + r + " 0 1 0 " + 2 * r + " 0a" + r + " " + r + " 0 1 0 " + -2 * r + " 0Z";
+    }
+    let E = [],
+      D = [];
+    for (let i = 0; i < n; i++) {
+      let a = pts[Math.max(i - 1, 0)],
+        b = pts[Math.min(i + 1, n - 1)],
+        dx = b[0] - a[0],
+        dy = b[1] - a[1],
+        l = Math.hypot(dx, dy) || 1,
+        w = ws[i] / 2;
+      E.push([pts[i][0] - (dy / l) * w, pts[i][1] + (dx / l) * w]);
+      D.push([pts[i][0] + (dy / l) * w, pts[i][1] - (dx / l) * w]);
+    }
+    return __cnPath(E) + "L" + __cnPath(D.reverse()).slice(1) + "Z";
   }
   function __cnDist(p, a, b) {
     let dx = b[0] - a[0],
@@ -315,8 +365,11 @@
     let h = __rdR.createElement,
       R = __rdR;
     __cnUse();
-    let [on, setOn] = R.useState(!1),
-      [fer, setFer] = R.useState("p"),
+    // ligada ou não e a ferramenta em uso valem para as outras páginas enquanto o app está aberto
+    let [on, setOn0] = R.useState(!!__cnS.on),
+      [fer, setFer0] = R.useState(__cnS.fer || "p"),
+      setOn = (v) => setOn0((__cnS.on = v)),
+      setFer = (v) => setFer0((__cnS.fer = v)),
       [cf, setCf] = R.useState(() => {
         try {
           return __cnCfg(JSON.parse(localStorage.getItem(__cnCfK) || "null"));
@@ -342,6 +395,8 @@
       vivoRef = R.useRef(null),
       // o marca-texto é desenhado numa camada atrás do texto
       vivoMRef = R.useRef(null),
+      // os rabiscos que somem entram aqui direto, sem passar pelo React nem pelo banco
+      tempRef = R.useRef(null),
       st = R.useRef({ hist: [], des: null, ult: { t: 0, tipo: "" } }).current,
       tr = __cnS.docs[page.id] || [],
       atual = () => __cnS.docs[page.id] || [];
@@ -412,8 +467,11 @@
     };
     let pos = (e) => {
       let r = svgRef.current.getBoundingClientRect();
-      return [e.clientX - r.left, e.clientY - r.top];
+      return [e.clientX - r.left, e.clientY - r.top, e.pressure > 0 ? e.pressure : 0.02];
     };
+    // desenha o traço que está sendo feito
+    let pinta = (d) =>
+      d.v.setAttribute("d", d.pr ? __cnFita(d.pts, __cnLarg(d.pts.map((p) => p[2]), d.cf.e)) : __cnPath(d.pts));
     let apagarEm = (p) => {
       let d = st.des,
         fica = atual().filter((s) => {
@@ -451,15 +509,18 @@
       let p = pos(e),
         apaga = st.fer === "b" || e.button === 5 || !!(e.buttons & 32);
       st.des = { id: e.pointerId, apaga, fer: st.fer, cf: st.cf[st.fer], pts: [p] };
+      // lápis com caneta que sente pressão: a espessura acompanha a força
+      st.des.pr = !apaga && st.fer === "l" && st.des.cf.pr && e.pointerType === "pen";
       setConf(!1);
       if (apaga) apagarEm(p);
       else {
         let v = (st.des.v = (st.des.fer === "m" ? vivoMRef : vivoRef).current);
         v.setAttribute("class", "cn-" + st.des.fer);
         v.setAttribute("stroke", __cnCor(st.des.fer, st.des.cf));
-        v.style.strokeWidth = st.des.cf.e;
-        v.style.opacity = st.des.fer === "m" ? st.des.cf.o : 1;
-        v.setAttribute("d", __cnPath(st.des.pts));
+        v.style.strokeWidth = st.des.pr ? 0.6 : st.des.cf.e;
+        v.style.fill = st.des.pr ? __cnCor("l", st.des.cf) : "";
+        v.style.opacity = st.des.cf.o || 1;
+        pinta(st.des);
       }
     };
     let move = (e) => {
@@ -474,7 +535,7 @@
         d.pts.push(p);
         d.apaga && apagarEm(p);
       }
-      d.apaga || d.v.setAttribute("d", __cnPath(d.pts));
+      d.apaga || pinta(d);
     };
     let fim = (e, cancelou) => {
       let d = st.des;
@@ -498,7 +559,21 @@
           ];
         }
       }
-      pts = __cnSimp(pts, 0.6);
+      pts = __cnSimp(pts, d.pr ? 0.4 : 0.6);
+      if (d.fer === "r") {
+        // rabisco: fica na tela pelo tempo escolhido e some; nada é guardado
+        let el = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        el.setAttribute("class", "cn-r");
+        el.setAttribute("stroke", __cnCor("r", d.cf));
+        el.style.strokeWidth = d.cf.e;
+        el.setAttribute("d", __cnPath(pts));
+        tempRef.current?.appendChild(el);
+        setTimeout(() => {
+          el.style.opacity = 0;
+          setTimeout(() => el.remove(), 900);
+        }, d.cf.s * 1e3);
+        return;
+      }
       st.medir();
       let a = __cnAncora(st.geo, pts),
         g = a && st.geo[a];
@@ -522,7 +597,8 @@
           c: d.cf.c,
           ...(d.cf.k ? { k: d.cf.k } : {}),
           e: d.cf.e,
-          ...(d.fer === "m" ? { o: d.cf.o } : {}),
+          ...(d.cf.o ? { o: d.cf.o } : {}),
+          ...(d.pr ? { p: pts.map((q) => Math.max(1, Math.min(9, Math.round(q[2] * 9)))).join("") } : {}),
           d: __cnCod(pts.map(([x, y]) => [x - g.x, y - g.y])),
         },
       ]);
@@ -542,16 +618,22 @@
     let traco = (s, i) => {
       let g = geo.a[s.a];
       if (!g) return null;
-      let k = g.w / s.w;
+      let k = g.w / s.w,
+        pts = __cnDec(s.d),
+        e = __cnNum(s.e, [0.3, 60], __cnPad[s.t].e),
+        cor = __cnCor(s.t, s),
+        // lápis com pressão: pintado por dentro, com a espessura de cada ponto
+        fita = s.t === "l" && typeof s.p == "string" && s.p.length === pts.length && /^[1-9]+$/.test(s.p);
       return h("path", {
         key: i,
         className: "cn-" + s.t,
-        stroke: __cnCor(s.t, s),
+        stroke: cor,
         style: {
-          strokeWidth: __cnNum(s.e, [0.3, 60], __cnPad[s.t].e),
-          ...(s.t === "m" ? { opacity: __cnNum(s.o, [0.05, 1], __cnPad.m.o) } : {}),
+          strokeWidth: fita ? 0.6 : e,
+          ...(fita ? { fill: cor } : {}),
+          ...(s.t === "p" ? {} : { opacity: __cnNum(s.o, [0.05, 1], __cnPad[s.t].o) }),
         },
-        d: __cnPath(__cnDec(s.d)),
+        d: fita ? __cnFita(pts, __cnLarg([...s.p].map((v) => v / 9), e)) : __cnPath(pts),
         transform: "translate(" + g.x + " " + g.y + ") scale(" + (k > 0 && isFinite(k) ? k : 1) + ")",
       });
     };
@@ -589,7 +671,7 @@
         ? h(
             "div",
             { className: "cn-barra", role: "toolbar", "aria-label": "Anotar com a caneta" },
-            h("div", { className: "mp-switch", role: "group", "aria-label": "Ferramenta" }, bt("p", "Caneta"), bt("m", "Marca-texto"), bt("b", "Borracha")),
+            h("div", { className: "mp-switch", role: "group", "aria-label": "Ferramenta" }, bt("p", "Caneta"), bt("l", "Lápis"), bt("m", "Marca-texto"), bt("r", "Rabisco"), bt("b", "Borracha")),
             fer === "b"
               ? null
               : h(
@@ -675,7 +757,16 @@
                         R.Fragment,
                         null,
                         regua("Espessura", "e", px),
-                        fer === "m" ? regua("Opacidade", "o", (v) => Math.round(v * 100) + "%") : null,
+                        fer === "m" || fer === "l" ? regua("Opacidade", "o", (v) => Math.round(v * 100) + "%") : null,
+                        fer === "r" ? regua("Some em", "s", (v) => v + " s") : null,
+                        fer === "l"
+                          ? h(
+                              "label",
+                              { className: "cn-ctl cn-chk" },
+                              h("input", { type: "checkbox", checked: cf.l.pr, onChange: (e) => ajusta("l", { pr: e.target.checked }) }),
+                              "Sentir a pressão da caneta",
+                            )
+                          : null,
                         fer === "m"
                           ? h(
                               "label",
@@ -687,12 +778,12 @@
                         h(
                           "svg",
                           { className: "cn-amostra", viewBox: "0 0 90 36", "aria-hidden": !0 },
-                          fer === "p" ? h("text", { x: 45, y: 24, textAnchor: "middle" }, "Texto") : null,
+                          fer === "m" ? null : h("text", { x: 45, y: 24, textAnchor: "middle" }, "Texto"),
                           h("path", {
                             d: fer === "m" ? "M22 19L68 19" : "M8 26Q20 10 32 22T56 20T82 12",
                             className: "cn-" + fer,
                             stroke: __cnCor(fer, cf[fer]),
-                            style: { strokeWidth: cf[fer].e, opacity: fer === "m" ? cf.m.o : 1 },
+                            style: { strokeWidth: cf[fer].e, opacity: cf[fer].o || 1 },
                           }),
                           fer === "m" ? h("text", { x: 45, y: 24, textAnchor: "middle" }, "Texto") : null,
                         ),
@@ -703,9 +794,10 @@
             h(
               "p",
               { className: "meta cn-dica" },
-              dedo === "r"
-                ? "A caneta escreve e o dedo rola a página."
-                : "Escreva por cima do texto. Para rolar a página, toque em Concluir.",
+              (fer === "r" ? "O rabisco não é guardado: some sozinho em " + cf.r.s + " segundos. " : "") +
+                (dedo === "r"
+                  ? "A caneta escreve e o dedo rola a página."
+                  : "Escreva por cima do texto. Para rolar a página, toque em Concluir."),
             ),
           )
         : h(
@@ -750,7 +842,8 @@
           onPointerUp: on ? (e) => fim(e, !1) : void 0,
           onPointerCancel: on ? (e) => fim(e, !0) : void 0,
         },
-        h("g", null, tr.map((s, i) => (s.t === "p" ? traco(s, i) : null))),
+        h("g", null, tr.map((s, i) => (s.t === "m" ? null : traco(s, i)))),
+        h("g", { ref: tempRef }),
         h("path", { ref: vivoRef, d: "" }),
       ),
     );

@@ -11402,6 +11402,10 @@ details.me-linhas-w[open] > summary {
 .cn-amostra .cn-m {
   stroke-linecap: butt;
 }
+/* rabisco que some sozinho */
+.cn-tela .cn-r {
+  transition: opacity 0.8s ease-out;
+}
 /* o marca-texto fica atrás do texto: a camada dele vem antes do conteúdo, e o fundo dos exemplos deixa ver através */
 .rr-pag {
   isolation: isolate;
