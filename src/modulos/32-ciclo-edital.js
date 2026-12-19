@@ -1,17 +1,23 @@
-  // Edital de referência do Ciclo (módulo 33): Auditor-Fiscal da Receita Federal do Brasil, conteúdo programático de 2026
-  // (PDF "RFB_Auditor_Conteudo_Programatico", recebido em 27/11/2026). Substituiu o Edital nº 1/2022 (FGV).
+  // Edital de referência do Ciclo (módulo 33): Auditor-Fiscal da Receita Federal do Brasil, Edital nº 1/2026 (FGV),
+  // publicado em 18/12/2026, Anexo I (`v` 3). A versão 2 vinha do conteúdo programático preliminar recebido em 27/11/2026
+  // (PDF "RFB_Auditor_Conteudo_Programatico"), que tinha substituído o Edital nº 1/2022 (FGV).
   // Os ids ("d3", "d3a7") não podem mudar: o andamento do aluno é contado por eles. Na troca de 2022 para 2026,
   // cada assunto que continuou no edital manteve o id antigo, mesmo quando mudou de disciplina (por isso há "d4a1"
   // dentro de "d3", "d7a28" em Direito Administrativo, "d14a7" em Legislação Tributária e "d15a1" em Legislação Aduaneira).
   // Estatística ("d4") entrou em "d3" e Administração Pública ("d7") em "d6"; o módulo 33 junta o andamento (__ciMigAn).
+  // Economia e Finanças Públicas ("d5") estava em 2022, não veio na versão 2 e voltou no edital oficial (versão 3):
+  // os assuntos que continuaram usam os ids de 2022 ("d5a1"…"d5a26"); "d5a29" (Moeda) é novo.
   // `v` é a versão do edital: ao subir, o módulo 33 atualiza o edital que o aluno tinha salvo (__ciMigEd).
   // `fora` são os assuntos de 2022 que saíram (n: disciplina antiga; p: assunto atual que cobre o mesmo conteúdo, se houver).
   // O que o aluno tem neles (mapa, teoria, blocos) não é apagado: a tela Edital avisa e dá o atalho (__ciFora).
-  // O PDF de 2026 não traz número de questões nem pesos; `b` (blocos por volta) é 2 por disciplina, com as duas que juntaram matérias somadas.
+  // `q` é o número de questões (quadro 9.6.4 do edital) e `peso` vale 1 nos Conhecimentos Básicos e 2 nos Específicos.
+  // `b` (blocos por volta) é proporcional aos pontos da disciplina (questões × peso ÷ 6, no mínimo 1): 36 blocos por volta.
+  // __ciPadV2: os blocos por volta da versão 2, para saber se o aluno mudou os dele (módulo 33).
+  var __ciPadV2 = { d1: 2, d2: 2, d3: 3, d12: 2, d11: 2, d6: 4, d10: 2, d9: 2, d8: 2, d14: 2, d13: 2, d15: 2, d16: 2, d17: 2 };
   var __ciRef = {
-    "v": 2,
-    "nome": "Auditor-Fiscal da Receita Federal · Conteúdo programático de 2026",
-    "fonte": "RFB_Auditor_Conteudo_Programatico.pdf (conteúdo programático recebido em 27/11/2026)",
+    "v": 3,
+    "nome": "Auditor-Fiscal da Receita Federal · Edital nº 1/2026",
+    "fonte": "Edital nº 1/2026 da Receita Federal (FGV), publicado em 18/12/2026, Anexo I",
     "discs": [
       {
         "id": "d1",
@@ -67,13 +73,15 @@
             "id": "d1a12",
             "t": "11. Variação linguística. 11.1. Níveis de formalidade. 11.2. Adequação à norma-padrão."
           }
-        ]
+        ],
+        "q": 10,
+        "peso": 1
       },
       {
         "id": "d2",
         "n": "Língua Inglesa",
         "grupo": "básicos",
-        "b": 2,
+        "b": 1,
         "as": [
           {
             "id": "d2a2",
@@ -83,13 +91,15 @@
             "id": "d2a3",
             "t": "1.1. Vocabulário e estruturas gramaticais relevantes à construção dos sentidos do texto."
           }
-        ]
+        ],
+        "q": 6,
+        "peso": 1
       },
       {
         "id": "d3",
         "n": "Raciocínio Lógico-Matemático e Estatística",
         "grupo": "básicos",
-        "b": 3,
+        "b": 1,
         "as": [
           {
             "id": "d3a1",
@@ -171,13 +181,15 @@
             "id": "d4a7",
             "t": "2.5. Séries temporais. 2.5.1. Tendência. 2.5.2. Sazonalidade. 2.5.3. Previsão."
           }
-        ]
+        ],
+        "q": 6,
+        "peso": 1
       },
       {
         "id": "d12",
         "n": "Direito Constitucional",
         "grupo": "básicos",
-        "b": 2,
+        "b": 1,
         "as": [
           {
             "id": "d12a1",
@@ -259,13 +271,15 @@
             "id": "d12a20",
             "t": "20. Das disposições constitucionais gerais e do Ato das Disposições Constitucionais Transitórias (ADCT)."
           }
-        ]
+        ],
+        "q": 8,
+        "peso": 1
       },
       {
         "id": "d11",
         "n": "Direito Administrativo",
         "grupo": "básicos",
-        "b": 2,
+        "b": 1,
         "as": [
           {
             "id": "d11a1",
@@ -351,13 +365,117 @@
             "id": "d7a28",
             "t": "19. Lei de Acesso à Informação (Lei nº 12.527/2011)."
           }
-        ]
+        ],
+        "q": 8,
+        "peso": 1
+      },
+      {
+        "id": "d5",
+        "n": "Economia e Finanças Públicas",
+        "grupo": "básicos",
+        "b": 1,
+        "as": [
+          {
+            "id": "d5a1",
+            "t": "1. Microeconomia. 1.1. Conceitos básicos: problema econômico fundamental, mercado, fluxos econômicos em uma economia de mercado, variáveis-fluxo e variáveis-estoque."
+          },
+          {
+            "id": "d5a2",
+            "t": "1.2. Demanda e oferta; deslocamentos das curvas de demanda e oferta."
+          },
+          {
+            "id": "d5a3",
+            "t": "1.3. Elasticidades da demanda e da oferta."
+          },
+          {
+            "id": "d5a4",
+            "t": "1.4. Teoria do consumidor: restrição orçamentária, preferências, utilidade, curvas de indiferença, escolha do consumidor, efeitos renda e substituição, demanda de mercado e excedente do consumidor."
+          },
+          {
+            "id": "d5a6",
+            "t": "1.5. Teoria da produção e dos custos: fatores de produção, função de produção, produtividade, rendimentos de escala, rendimentos marginais decrescentes, custos de produção e excedente do produtor."
+          },
+          {
+            "id": "d5a7",
+            "t": "1.6. Mercados competitivos: concorrência perfeita, maximização de lucros, oferta da firma e equilíbrio de mercado."
+          },
+          {
+            "id": "d5a8",
+            "t": "1.7. Poder de mercado: monopólio, monopsônio e oligopólio."
+          },
+          {
+            "id": "d5a10",
+            "t": "1.8. Eficiência econômica: eficiência nas trocas, livre comércio, vantagem comparativa e fronteira de possibilidades de produção."
+          },
+          {
+            "id": "d5a11",
+            "t": "1.9. Falhas de mercado: assimetria de informação, risco moral, seleção adversa, papel do governo, bens públicos e externalidades."
+          },
+          {
+            "id": "d5a12",
+            "t": "1.10. Economia comportamental: conceito, Sistema 1 e Sistema 2, heurísticas e vieses cognitivos, nudges, aversão à perda, comportamento de manada, sobrecarga de opções e viés do status quo."
+          },
+          {
+            "id": "d5a13",
+            "t": "2. Macroeconomia. 2.1. Contas nacionais: agregados macroeconômicos, produto, renda e despesa, diferentes conceitos de produto, consumo, investimento e poupança."
+          },
+          {
+            "id": "d5a14",
+            "t": "2.2. Setor externo: exportações e importações; balanço de pagamentos; transações correntes; contas de capital e financeira; erros e omissões; taxas e regimes cambiais."
+          },
+          {
+            "id": "d5a15",
+            "t": "2.3. Inflação e índices de preços."
+          },
+          {
+            "id": "d5a29",
+            "t": "2.4. Moeda: funções, oferta e demanda de moeda e agregados monetários."
+          },
+          {
+            "id": "d5a16",
+            "t": "2.5. Política monetária: objetivos, metas de inflação, taxa básica de juros, operações de mercado aberto, recolhimentos compulsórios, redesconto e mecanismos de transmissão."
+          },
+          {
+            "id": "d5a17",
+            "t": "2.6. Política fiscal: tributos, gastos públicos e efeitos sobre a atividade econômica."
+          },
+          {
+            "id": "d5a18",
+            "t": "2.7. Ciclos econômicos e estabilização econômica. 2.8. Modelo IS-LM. 2.9. Planos de estabilização econômica no Brasil: Planos Cruzado, Bresser, Verão, Collor I, Collor II e Real."
+          },
+          {
+            "id": "d5a19",
+            "t": "2.10. Resultados fiscais: resultados primário, nominal e operacional; dívida pública e sustentabilidade fiscal."
+          },
+          {
+            "id": "d5a23",
+            "t": "2.11. Regras fiscais e regime fiscal sustentável."
+          },
+          {
+            "id": "d5a21",
+            "t": "3. Finanças Públicas. 3.1. Funções econômicas do Estado. 3.1.1. Função alocativa. 3.1.2. Função distributiva. 3.1.3. Função estabilizadora."
+          },
+          {
+            "id": "d5a24",
+            "t": "3.2. Financiamento da atuação estatal. 3.2.1. Ingressos e receitas públicos: conceitos, distinções e classificações fundamentais."
+          },
+          {
+            "id": "d5a25",
+            "t": "3.2.2. Fontes tributárias e não tributárias de financiamento público."
+          },
+          {
+            "id": "d5a26",
+            "t": "3.2.3. Tributação como instrumento de financiamento do Estado e de atuação econômica e social."
+          }
+        ],
+        "q": 6,
+        "peso": 1
       },
       {
         "id": "d6",
         "n": "Administração Geral e Pública",
         "grupo": "básicos",
-        "b": 4,
+        "b": 1,
         "as": [
           {
             "id": "d6a1",
@@ -475,7 +593,9 @@
             "id": "d7a33",
             "t": "2.2.4. Inovação e transformação de processos e serviços públicos. 2.2.4.1. Redesenho e melhoria de processos e serviços. 2.2.4.2. Incorporação de tecnologias aos processos de trabalho."
           }
-        ]
+        ],
+        "q": 6,
+        "peso": 1
       },
       {
         "id": "d10",
@@ -593,7 +713,7 @@
           },
           {
             "id": "d10a30",
-            "t": "14. Ética, riscos e governança da inteligência artificial. 14.1. Transparência e explicabilidade. 14.2. Mitigação de vieses. 14.3. Supervisão humana e responsabilidade decisória do agente público. 14.4. Proteção de dados pessoais e protegidos por sigilo legal em sistemas de inteligência artificial. 14.5. Política de Inteligência Artificial no âmbito da Receita Federal (Portaria RFB nº 647/2026)."
+            "t": "14. Ética, riscos e governança da inteligência artificial. 14.1. Transparência e explicabilidade. 14.2. Mitigação de vieses. 14.3. Supervisão humana e responsabilidade decisória do agente público. 14.4. Proteção de dados pessoais e protegidos por sigilo legal em sistemas de inteligência artificial. 14.5. Política de Inteligência Artificial no âmbito da Secretaria Especial da Receita Federal do Brasil (Portaria RFB nº 647/2026)."
           },
           {
             "id": "d10a9",
@@ -601,7 +721,7 @@
           },
           {
             "id": "d10a31",
-            "t": "16. Segurança da informação aplicada à fluência em dados. 16.1. Confidencialidade, integridade, disponibilidade e autenticidade. 16.2. Classificação da informação. 16.3. Privacidade e proteção de dados. 16.4. Controle de acesso. 16.5. Principais riscos em projetos orientados por dados. 16.6. Compartilhamento seguro de arquivos, pastas, dashboards e relatórios."
+            "t": "16. Segurança da informação aplicada à fluência em dados. 16.1. Confidencialidade, integridade, disponibilidade e autenticidade. 16.2. Classificação da informação. 16.3. Privacidade e proteção de dados. 16.4. Controle de acesso. 16.5. Principais riscos em projetos orientados por dados: vazamento, alteração indevida, acesso não autorizado, perda de dados e uso inadequado. 16.6. Compartilhamento seguro de arquivos, pastas, dashboards e relatórios."
           },
           {
             "id": "d10a32",
@@ -615,13 +735,15 @@
             "id": "d10a34",
             "t": "19. Segurança em dados usados por IA e automação. 19.1. Riscos ao inserir dados sensíveis em ferramentas de IA e vazamento de informações em prompts. 19.2. Cuidados com bases usadas para treinamento, teste e validação."
           }
-        ]
+        ],
+        "q": 10,
+        "peso": 1
       },
       {
         "id": "d9",
         "n": "Contabilidade Geral e Avançada",
         "grupo": "específicos",
-        "b": 2,
+        "b": 4,
         "as": [
           {
             "id": "d9a2",
@@ -739,13 +861,15 @@
             "id": "d9a43",
             "t": "27. Análise das demonstrações. Análise horizontal e indicadores de evolução. Índices e quocientes financeiros de estrutura, liquidez, rentabilidade e econômicos."
           }
-        ]
+        ],
+        "q": 12,
+        "peso": 2
       },
       {
         "id": "d8",
         "n": "Auditoria",
         "grupo": "específicos",
-        "b": 2,
+        "b": 3,
         "as": [
           {
             "id": "d8a1",
@@ -887,13 +1011,15 @@
             "id": "d8a36",
             "t": "3. Sigilo das operações de instituições financeiras (LC nº 105/2001)."
           }
-        ]
+        ],
+        "q": 10,
+        "peso": 2
       },
       {
         "id": "d14",
         "n": "Direito Tributário",
         "grupo": "específicos",
-        "b": 2,
+        "b": 4,
         "as": [
           {
             "id": "d14a1",
@@ -1007,13 +1133,15 @@
             "id": "d14a29",
             "t": "23. Planejamento tributário. 23.1. Elisão e evasão tributária. 23.2. Abuso de formas. 23.3. Interpretação econômica do Direito Tributário."
           }
-        ]
+        ],
+        "q": 12,
+        "peso": 2
       },
       {
         "id": "d13",
         "n": "Direito Previdenciário",
         "grupo": "específicos",
-        "b": 2,
+        "b": 3,
         "as": [
           {
             "id": "d13a1",
@@ -1045,7 +1173,7 @@
           },
           {
             "id": "d13a7",
-            "t": "8. Financiamento da seguridade social. 8.1. Fontes de custeio; contribuições sociais: natureza e espécies. 8.2. Receitas da União. 8.3. Receitas das contribuições sociais: dos segurados, das empresas, do empregador doméstico, do produtor rural, do clube de futebol profissional, de concursos de prognósticos e de outras fontes. 8.4. Prescrição e decadência. 8.5. Salário de contribuição. 8.6. Arrecadação e recolhimento das contribuições: obrigações da empresa e demais contribuintes, prazo de recolhimento."
+            "t": "8. Financiamento da seguridade social. 8.1. Fontes de custeio; contribuições sociais: natureza e espécies. 8.2. Receitas da União. 8.3. Receitas das contribuições sociais: dos segurados, das empresas, do empregador doméstico, do produtor rural, do clube de futebol profissional, de concursos de prognósticos e de outras fontes. 8.4. Prescrição e decadência. 8.5. Salário de contribuição. 8.5.1. Conceito. 8.5.2. Parcelas integrantes e parcelas não integrantes. 8.5.3. Limites mínimo e máximo. 8.5.4. Salário-base: enquadramento, fracionamento, progressão e regressão. 8.5.5. Proporcionalidade. 8.5.6. Reajustamento. 8.6. Arrecadação e recolhimento das contribuições: obrigações da empresa e demais contribuintes, prazo de recolhimento."
           },
           {
             "id": "d13a8",
@@ -1063,13 +1191,15 @@
             "id": "d13a10",
             "t": "11. Ilícito penal previdenciário; crimes contra a seguridade social."
           }
-        ]
+        ],
+        "q": 10,
+        "peso": 2
       },
       {
         "id": "d15",
         "n": "Legislação Tributária",
         "grupo": "específicos",
-        "b": 2,
+        "b": 4,
         "as": [
           {
             "id": "d15a4",
@@ -1111,13 +1241,15 @@
             "id": "d14a7",
             "t": "10. Simples Nacional. 10.1. Definição de microempresa e empresa de pequeno porte. 10.2. Inscrição e baixa. 10.3. Tributos e contribuições: instituição e abrangência, vedações ao ingresso, alíquotas e base de cálculo, recolhimento, repasse da arrecadação, créditos, obrigações acessórias, exclusão, fiscalização, omissão de receita, acréscimos legais, processo administrativo e judicial."
           }
-        ]
+        ],
+        "q": 12,
+        "peso": 2
       },
       {
         "id": "d16",
         "n": "Comércio Internacional",
         "grupo": "específicos",
-        "b": 2,
+        "b": 4,
         "as": [
           {
             "id": "d16a1",
@@ -1147,13 +1279,15 @@
             "id": "d16a5",
             "t": "5. Logística internacional. 5.1. Sistema de transporte internacional. 5.2. Termos comerciais internacionais – Incoterms. 5.3. Tipos de carga. 5.4. Operadores logísticos internacionais."
           }
-        ]
+        ],
+        "q": 12,
+        "peso": 2
       },
       {
         "id": "d17",
         "n": "Legislação Aduaneira",
         "grupo": "específicos",
-        "b": 2,
+        "b": 4,
         "as": [
           {
             "id": "d17a1",
@@ -1173,7 +1307,7 @@
           },
           {
             "id": "d17a3",
-            "t": "5. Tributos incidentes sobre as mercadorias nas operações de comércio exterior. 5.3. Demais tributos: IPI vinculado à importação, Imposto Seletivo vinculado à importação, CBS na importação e na exportação, CIDE-Combustíveis Importação, AFRMM, Taxa de Utilização do Siscomex, Taxa de Utilização do Mercante. 5.4. Regimes de tributação diferenciada: RTE, RTS, RTU, mercadorias não identificadas. 5.5. Extravio e acréscimo. 5.6. Restituição e compensação."
+            "t": "5. Tributos incidentes sobre as mercadorias nas operações de comércio exterior. 5.3. Demais tributos nas operações de comércio exterior (em cada um: incidência e fato gerador, sujeição passiva, cálculo e pagamento, isenções): IPI vinculado à importação, com imunidades, suspensões e impactos da Reforma Tributária; Imposto Seletivo vinculado à importação; CBS na importação (com regimes aduaneiros especiais, ZPE e bens de capital) e na exportação; CIDE-Combustíveis Importação; AFRMM; Taxa de Utilização do Siscomex; Taxa de Utilização do Mercante. 5.4. Regimes de tributação diferenciada: RTE, RTS, RTU, mercadorias não identificadas. 5.5. Extravio e acréscimo. 5.6. Restituição e compensação."
           },
           {
             "id": "d15a1",
@@ -1203,7 +1337,9 @@
             "id": "d17a10",
             "t": "10. Programas de conformidade na área aduaneira. 10.1. Operador Econômico Autorizado (OEA). 10.2. Programa Remessa Conforme (PRC)."
           }
-        ]
+        ],
+        "q": 12,
+        "peso": 2
       }
     ],
     "fora": [
@@ -1213,44 +1349,9 @@
         "t": "Conhecimento e uso das formas contemporâneas da linguagem inglesa."
       },
       {
-        "id": "d5a1",
-        "n": "Economia e Finanças públicas",
-        "t": "Microeconomia. 1. Conceitos básicos: o problema econômico fundamental, mercado, fluxos econômicos em uma economia de mercado, variáveis-fluxo e variáveis-estoque."
-      },
-      {
-        "id": "d5a2",
-        "n": "Economia e Finanças públicas",
-        "t": "2. Demanda e oferta, deslocamento das curvas de oferta e demanda."
-      },
-      {
-        "id": "d5a3",
-        "n": "Economia e Finanças públicas",
-        "t": "3. Elasticidades da oferta e da demanda."
-      },
-      {
-        "id": "d5a4",
-        "n": "Economia e Finanças públicas",
-        "t": "4. Teoria do Consumidor: restrição orçamentária, curvas de indiferença, utilidade, bens substitutos e complementares, escolha do consumidor, índices de Laspeyres e de Paasche, efeito renda e efeito substituição, demanda de mercado, excedente do consumidor."
-      },
-      {
         "id": "d5a5",
         "n": "Economia e Finanças públicas",
         "t": "5. Escolha sob incerteza: preferências em relação ao risco."
-      },
-      {
-        "id": "d5a6",
-        "n": "Economia e Finanças públicas",
-        "t": "6. Produção: os fatores de produção, custos de produção, isoquantas, substituição entre insumos, rendimentos decrescentes, excedente do produtor."
-      },
-      {
-        "id": "d5a7",
-        "n": "Economia e Finanças públicas",
-        "t": "7. Mercados competitivos: concorrência perfeita, análise de mercados competitivos, maximização de lucros, equilíbrio de mercado."
-      },
-      {
-        "id": "d5a8",
-        "n": "Economia e Finanças públicas",
-        "t": "8. Poder de mercado: monopólio, monopsônio, oligopólio."
       },
       {
         "id": "d5a9",
@@ -1258,89 +1359,14 @@
         "t": "9. Noções de teoria dos jogos: dilema do prisioneiro, equilíbrio de Nash."
       },
       {
-        "id": "d5a10",
-        "n": "Economia e Finanças públicas",
-        "t": "10. Eficiência econômica: eficiência nas trocas, livre comércio, vantagem comparativa, fronteiras de possibilidades de produção."
-      },
-      {
-        "id": "d5a11",
-        "n": "Economia e Finanças públicas",
-        "t": "11. Falhas de mercado: assimetria de informação, risco moral, seleção adversa, papel do governo, bens públicos, externalidades."
-      },
-      {
-        "id": "d5a12",
-        "n": "Economia e Finanças públicas",
-        "t": "12. Economia comportamental: aversão à perda, comportamento de manada."
-      },
-      {
-        "id": "d5a13",
-        "n": "Economia e Finanças públicas",
-        "t": "Macroeconomia. 13. Contas Nacionais, agregados macroeconômicos, produto, renda e despesa, diferentes conceitos de produto, consumo, investimento, poupança."
-      },
-      {
-        "id": "d5a14",
-        "n": "Economia e Finanças públicas",
-        "t": "14. Exportações e importações, balanço de pagamentos e taxas de câmbio."
-      },
-      {
-        "id": "d5a15",
-        "n": "Economia e Finanças públicas",
-        "t": "15. Inflação, índices de preços."
-      },
-      {
-        "id": "d5a16",
-        "n": "Economia e Finanças públicas",
-        "t": "16. Política monetária e taxas de juros."
-      },
-      {
-        "id": "d5a17",
-        "n": "Economia e Finanças públicas",
-        "t": "17. Política fiscal: tributos e gastos do governo."
-      },
-      {
-        "id": "d5a18",
-        "n": "Economia e Finanças públicas",
-        "t": "18. Ciclos econômicos, estabilização econômica, o modelo IS-LM, planos de estabilização no Brasil, Plano Real."
-      },
-      {
-        "id": "d5a19",
-        "n": "Economia e Finanças públicas",
-        "t": "19. Déficit orçamentário e dívida pública, teto de gastos."
-      },
-      {
         "id": "d5a20",
         "n": "Economia e Finanças públicas",
         "t": "20. Globalização, G20 e o papel dos organismos internacionais na governança global."
       },
       {
-        "id": "d5a21",
-        "n": "Economia e Finanças públicas",
-        "t": "Finanças Públicas. 21. As funções econômicas do Estado: alocativa, distributiva e estabilizadora."
-      },
-      {
         "id": "d5a22",
         "n": "Economia e Finanças públicas",
         "t": "22. Orçamento público e os parâmetros da política fiscal no Brasil."
-      },
-      {
-        "id": "d5a23",
-        "n": "Economia e Finanças públicas",
-        "t": "23. Responsabilidade fiscal, regras fiscais."
-      },
-      {
-        "id": "d5a24",
-        "n": "Economia e Finanças públicas",
-        "t": "24. Ingressos públicos: conceito, classificação, tipos."
-      },
-      {
-        "id": "d5a25",
-        "n": "Economia e Finanças públicas",
-        "t": "25. Fontes de financiamento público."
-      },
-      {
-        "id": "d5a26",
-        "n": "Economia e Finanças públicas",
-        "t": "26. Tributação: preços e eficiência econômica, incidência tributária, perda de peso morto."
       },
       {
         "id": "d5a27",
