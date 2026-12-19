@@ -92,13 +92,15 @@
       }
     });
   }
-  // Troca de edital (2022 › 2026, `v` 2 no módulo 32). Nada é gravado só por abrir o app: o edital e o andamento
+  // Troca de edital (2022 › 2026, `v` 2 no módulo 32; edital oficial de 2026, `v` 3). Nada é gravado só por abrir o app: o edital e o andamento
   // antigos são lidos já ajustados, e a forma nova é salva na primeira mudança que o aluno fizer.
   // Disciplinas que entraram em outra: Estatística em Raciocínio Lógico, Administração Pública em Administração Geral.
   var __ciJunta = { d4: "d3", d7: "d6" },
     __ciMigMemo = new WeakMap();
   // edital que o aluno tinha salvo: passa a ser o de referência novo, mantendo os blocos por volta que ele escolheu
-  // e as disciplinas e os assuntos que ele mesmo criou (ids que não são do edital de referência)
+  // e as disciplinas e os assuntos que ele mesmo criou (ids que não são do edital de referência).
+  // Vindo da versão 2, a disciplina em que o aluno deixou os blocos do padrão (__ciPadV2) passa aos blocos novos,
+  // proporcionais às questões e ao peso; a que ele mudou fica como ele deixou.
   function __ciMigEd(ed) {
     if ((ed.v | 0) >= __ciRef.v) return ed;
     let m = __ciMigMemo.get(ed);
@@ -108,7 +110,9 @@
       novo = new Map(ref.discs.map((d) => [d.id, d]));
     for (let d of ref.discs) {
       let partes = [d.id, ...Object.keys(__ciJunta).filter((k) => __ciJunta[k] === d.id)].filter((k) => velho.has(k));
-      partes.length && (d.b = Math.min(12, partes.reduce((n, k) => n + (velho.get(k).b | 0), 0)));
+      if (!partes.length) continue;
+      if ((ed.v | 0) === 2 && partes.length === 1 && (velho.get(d.id).b | 0) === __ciPadV2[d.id]) continue;
+      d.b = Math.min(12, partes.reduce((n, k) => n + (velho.get(k).b | 0), 0));
     }
     for (let o of ed.discs) {
       let alvo = novo.get(__ciJunta[o.id] || o.id),
