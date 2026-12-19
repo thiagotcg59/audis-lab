@@ -21962,6 +21962,13 @@ ${JSON.stringify(t, null, 2)}`;
     ["line", { x1: "12", x2: "15", y1: "14", y2: "11", key: "ci2" }],
     ["circle", { cx: "12", cy: "14", r: "8", key: "ci3" }],
   ]);
+  var __crIcon = G("CalendarDays", [
+    ["path", { d: "M8 2v4", key: "cr1" }],
+    ["path", { d: "M16 2v4", key: "cr2" }],
+    ["rect", { width: "18", height: "18", x: "3", y: "4", rx: "2", key: "cr3" }],
+    ["path", { d: "M3 10h18", key: "cr4" }],
+    ["path", { d: "M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01", key: "cr5" }],
+  ]);
   var __edIcon = G("LayoutGrid", [
     ["rect", { width: "7", height: "7", x: "3", y: "3", rx: "1", key: "ed1" }],
     ["rect", { width: "7", height: "7", x: "14", y: "3", rx: "1", key: "ed2" }],
@@ -21979,6 +21986,7 @@ ${JSON.stringify(t, null, 2)}`;
       { label: "Teoria", href: "/teoria", icon: __teIcon },
       { label: "Ciclo", href: "/ciclo", icon: __ciIcon },
       { label: "Edital", href: "/edital", icon: __edIcon },
+      { label: "Cronograma", href: "/cronograma", icon: __crIcon },
       { label: "Professor", href: "/professor", icon: Oo },
       { label: "Desempenho", href: "/desempenho", icon: vd },
       { label: "Conquistas", href: "/conquistas", icon: __cqIcon },
