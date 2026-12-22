@@ -21,7 +21,7 @@
   var __crS = { doc: null, ready: !1, loaded: !1, listeners: new Set(), err: "", pend: 0, est: "", ia: null };
   var __crLSK = "audis:cr",
     __crPad = {
-      ini: "2026-12-21",
+      ini: "2026-12-28",
       prova: "2027-03-21",
       hU: 2,
       hF: 4,
@@ -107,7 +107,8 @@
       datas = (v) => (Array.isArray(v) ? [...new Set(v.map(__crData).filter(Boolean))].sort() : null),
       obj = (v) => (v && typeof v == "object" && !Array.isArray(v) ? v : {}),
       cfg = {
-        ini: __crData(c.ini) || __crPad.ini,
+        // "2026-12-21" era o primeiro dia padrão da primeira versão; quem ficou com ele passa para o padrão novo
+        ini: (c.ini !== "2026-12-21" && __crData(c.ini)) || __crPad.ini,
         prova: __crData(c.prova) || __crPad.prova,
         hU: num(c.hU, __crPad.hU, 0, 12),
         hF: num(c.hF, __crPad.hF, 0, 12),
