@@ -255,6 +255,7 @@ var __rxK = { types: "magis:rx-types", pairs: "magis:rx-pairs" };
       top.current?.scrollIntoView({ behavior: "smooth", block: "start" });
     }, [i]);
     let e = list[i];
+    __tpUseFoco(e ? { q: e.questionId } : null);
     if (!e)
       return h(
         "section",

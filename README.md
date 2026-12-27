@@ -40,6 +40,7 @@ Abra http://127.0.0.1:5173. O app sobe com os seus dados (pasta `dados/`). Depoi
 | `npm run check` | Monta e confere a sintaxe do `app.js` |
 | `npm run dados:sincronizar` | Uma rodada de sincronização da pasta `dados/` com o repositório privado dos dados |
 | `npm run test:sinc` e `npm run test:sinc-telas` | Testes da sincronização, com um GitHub simulado (o segundo abre dois "celulares" e o computador no navegador) |
+| `npm run test:tempo` | Teste do cronômetro de estudo e do quadro de tempo do Desempenho, com relógio simulado |
 | `npm run test:smoke` | Abre as 14 telas principais num navegador e confere que carregam sem erro. Usa uma cópia dos dados. Precisa de `npm install` e `npx playwright install chromium` |
 
 ## Estrutura
