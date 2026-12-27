@@ -22129,6 +22129,7 @@ ${JSON.stringify(t, null, 2)}`;
                 }),
               ],
             }),
+            (0, be.jsx)(__TPBarra, {}),
             (0, be.jsx)(vh, { children: e }, r),
           ],
         }),

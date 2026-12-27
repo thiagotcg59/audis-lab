@@ -2381,8 +2381,9 @@ ${o.explanation.slice(0, 3e3)}`
         (0, ge.jsx)(Za, {
           eyebrow: "CONSIST\xCANCIA, UM DIA DE CADA VEZ",
           title: "Seu desempenho",
-          description: "Resultados das quest\xF5es que voc\xEA trouxe para o Audis.",
+          description: "Seu tempo de estudo e os resultados das quest\xF5es que voc\xEA trouxe para o Audis.",
         }),
+        (0, ge.jsx)(__TPTempo, {}),
         (0, ge.jsxs)("div", {
           className: "paper spaced",
           children: [

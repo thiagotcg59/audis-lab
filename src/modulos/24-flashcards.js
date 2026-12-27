@@ -510,6 +510,7 @@ var __fcK = {
       [msg, setMsg] = __rdR.useState(""),
       ctl = __rdR.useRef(null),
       topRef = __rdR.useRef(null);
+    __tpUseFoco(c.s?.id ? { sid: c.s.id } : null);
     __rdR.useEffect(
       () => () => {
         ctl.current?.abort();
