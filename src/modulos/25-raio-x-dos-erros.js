@@ -230,12 +230,22 @@ var __rxK = { types: "magis:rx-types", pairs: "magis:rx-pairs" };
     __rxSave("pairs");
     __rxEmit();
   }
+  // "not_granted" tem três causas: a senha deste aparelho (api/sample.js), a chave da API recusada (ia/claude.mjs)
+  // ou, no claude.ai, a permissão que o aluno não deu. As duas primeiras são reconhecidas pela mensagem do servidor.
+  function __rxNegado(e) {
+    let m = String(e?.message || "");
+    return /senha/i.test(m)
+      ? "A senha da IA guardada neste aparelho não confere. Abra “Dados neste aparelho”, no fim da página, digite a senha de novo e toque em “Salvar e testar”."
+      : /ANTHROPIC_API_KEY/.test(m)
+        ? m
+        : "O uso do Claude não foi permitido nesta visualização. Recarregue e permita quando o Claude pedir.";
+  }
   function __rxErr(e) {
     let c = e?.code;
     return c === "unavailable"
       ? "O Claude só funciona com o app aberto pelo Claude."
       : c === "not_granted"
-        ? "O uso do Claude não foi permitido nesta visualização. Recarregue e permita quando o Claude pedir."
+        ? __rxNegado(e)
         : c === "rate_limited"
           ? "Muitos pedidos ao Claude em sequência. Aguarde um pouco e tente de novo."
           : c === "invalid_json"

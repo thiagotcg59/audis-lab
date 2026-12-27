@@ -23227,6 +23227,7 @@ ${JSON.stringify(t, null, 2)}`;
     },
     Sr = (e) => {
       let t = e;
+      if (t?.code === "not_granted") return __rxNegado(t);
       return (
         FB[t?.code] ??
         (t?.message

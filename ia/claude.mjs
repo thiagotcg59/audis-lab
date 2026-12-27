@@ -53,8 +53,11 @@ function paraReenviar(content) {
 function erroDe(e) {
   if (e && e.code && e.status && !(e instanceof Anthropic.APIError)) return e; // já é um erro nosso
   if (e instanceof Anthropic.APIUserAbortError) return { status: 499, code: 'cancelled', message: 'cancelado' };
-  if (e instanceof Anthropic.AuthenticationError || e instanceof Anthropic.PermissionDeniedError)
-    return { status: 502, code: 'not_granted', message: 'A chave da API do Claude foi recusada. Confira ANTHROPIC_API_KEY.' };
+  // O app mostra estas duas mensagens como estão; ele as reconhece por "ANTHROPIC_API_KEY" (__rxNegado, módulo 25).
+  if (e instanceof Anthropic.AuthenticationError)
+    return { status: 502, code: 'not_granted', message: 'A Anthropic recusou a chave da API: ela é inválida, venceu ou foi apagada. Troque ANTHROPIC_API_KEY onde o app está hospedado e publique de novo.' };
+  if (e instanceof Anthropic.PermissionDeniedError)
+    return { status: 502, code: 'not_granted', message: 'A chave da API (ANTHROPIC_API_KEY) não tem permissão para este pedido. Resposta da Anthropic: ' + String(e.error?.error?.message || e.message).slice(0, 200) };
   if (e instanceof Anthropic.RateLimitError) return { status: 429, code: 'rate_limited', message: 'Limite de pedidos da API atingido. Aguarde um pouco.' };
   if (e instanceof Anthropic.BadRequestError) return { status: 400, code: 'invalid_request', message: e.message };
   if (e instanceof Anthropic.APIConnectionError) return { status: 503, code: 'unavailable', message: 'Sem conexão com a API do Claude.' };

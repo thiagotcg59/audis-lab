@@ -292,7 +292,7 @@ var __rdR = U(Le());
             x?.code === "rate_limited"
               ? "Muitas análises seguidas. Aguarde um pouco e tente de novo."
               : x?.code === "not_granted"
-                ? "O uso do Claude não foi permitido nesta visualização."
+                ? __rxNegado(x)
                 : x?.message || "Não foi possível agrupar agora.",
           );
       } finally {

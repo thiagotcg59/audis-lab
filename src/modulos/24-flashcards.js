@@ -450,7 +450,7 @@ var __fcK = {
     return c === "unavailable"
       ? "A correção pelo Claude só funciona com o app aberto pelo Claude."
       : c === "not_granted"
-        ? "O uso do Claude não foi permitido nesta visualização. Recarregue e permita quando o Claude pedir."
+        ? __rxNegado(e)
         : c === "rate_limited"
           ? "Muitos pedidos ao Claude em sequência. Aguarde um pouco e tente de novo."
           : c === "cancelled"
