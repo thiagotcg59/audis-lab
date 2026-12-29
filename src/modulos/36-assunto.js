@@ -12,6 +12,7 @@
     __ciUse();
     __teUse();
     __pfUse();
+    __vdUse();
     let h = __rdR.createElement,
       { state } = W(),
       aid = Yr().get("a") || "",
@@ -64,6 +65,7 @@
       lk = (rota) => "/" + rota + "?m=" + encodeURIComponent(m.id),
       tec = __tcDe(a.id),
       npdf = __pfDoAssunto(a.id).length,
+      nvid = __vdDoAssunto(a.id).length,
       ir = (id) => () => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" }),
       // atalho da fileira do topo (telas estreitas): leva ao cartão, que fica abaixo do mapa
       atalho = (id, nome, n) => h("button", { key: id, type: "button", onClick: ir(id) }, nome, n ? h("small", null, n) : null);
@@ -105,6 +107,7 @@
             { className: "as-chips", "aria-label": "Também neste assunto" },
             caps.length ? h(re, { href: lk("teoria") }, "Teoria", h("small", null, caps.length + " cap.")) : atalho("as-teoria", "Teoria"),
             tec ? h("a", { ...__tcLink(tec) }, "TEC ↗") : atalho("as-tec", "TEC"),
+            atalho("as-video", "Vídeos", nvid || ""),
             atalho("as-pdf", "PDFs", npdf || ""),
             atalho("as-mat", "Material", st && st.qs.length ? st.qs.length + (st.qs.length === 1 ? " questão" : " questões") : ""),
             atalho("as-ciclo", "Ciclo", blocos ? blocos + (blocos === 1 ? " bloco" : " blocos") : ""),
@@ -140,6 +143,7 @@
             ],
           ),
           h("div", { id: "as-tec" }, h(__TCCartao, { key: a.id, a })),
+          h("div", { id: "as-video" }, h(__VDCartao, { key: "vd" + a.id, a })),
           h("div", { id: "as-pdf" }, h(__PFCartao, { key: "pf" + a.id, a })),
           h(
             "section",
