@@ -9,6 +9,7 @@
   // quartos de pixel, cada um como diferença do anterior.
   var __qbS = { pags: {}, pend: {}, tent: {}, listeners: new Set(), err: "" };
   var __qbCfK = "audis:qb-ajustes";
+  var __qbTxK = "audis:qb-texto";
   var __qbZ = [0.2, 5];
   var __qbFormas = { l: "Linha", s: "Seta", r: "Retângulo", o: "Elipse" };
   var __qbPtsC = new WeakMap();
@@ -195,6 +196,36 @@
       .filter(([id, d]) => !vivos.has(id) && d.tr.length)
       .map(([id, d]) => ({ id, rid: d.rid, t: d.t || "Ramo sem nome" }));
   }
+  // conteúdo do ramo ao lado do quadro: o mesmo da aba Explicações
+  function __QBTexto({ page, ramo }) {
+    let h = __rdR.createElement,
+      bloco = ({ s, e }) => [
+        s ? h("p", { key: "s" }, s) : null,
+        e ? h("p", { key: "e", className: "mx-ex" }, h("span", { className: "small-label" }, "EXEMPLO"), e) : null,
+      ];
+    return h(
+      "section",
+      { className: "qb-texto mx", tabIndex: 0, "aria-label": "Conteúdo do ramo" },
+      bloco(__rrNota(page, ramo)),
+      h(
+        "ul",
+        { className: "mm-items" },
+        ramo.itens.map((x) =>
+          h(
+            "li",
+            { key: x.id },
+            h(
+              "span",
+              null,
+              x.m ? h("span", { className: "mm-mark" }, __mpMarks[x.m]) : null,
+              __mpParts(x.x).map((p, q) => (p.g ? h("b", { key: q, className: "mm-ctx" }, p.g) : h(__rdR.Fragment, { key: q }, p.t))),
+            ),
+            bloco(__rrNota(page, ramo, x)),
+          ),
+        ),
+      ),
+    );
+  }
   function __QB({ map, page, rid, nome, onFechar }) {
     let h = __rdR.createElement,
       R = __rdR,
@@ -224,6 +255,22 @@
       [v, setV0] = R.useState({ x: 0, y: 0, z: 1 }),
       [conf, setConf] = R.useState(!1),
       [aviso, setAviso] = R.useState(""),
+      // o texto do ramo aparece ao abrir; a escolha de esconder fica no aparelho
+      [texto, setTexto0] = R.useState(() => {
+        try {
+          return localStorage.getItem(__qbTxK) !== "n";
+        } catch {
+          return !0;
+        }
+      }),
+      setTexto = (x) => {
+        setTexto0(x);
+        try {
+          localStorage.setItem(__qbTxK, x ? "s" : "n");
+        } catch {}
+      },
+      // quadro de ramo que saiu da página não tem texto para mostrar
+      ramo = page.ramos.find((b) => b.id === rid),
       [, passo] = R.useReducer((x) => x + 1, 0),
       dlg = R.useRef(null),
       svg = R.useRef(null),
@@ -497,7 +544,14 @@
         "div",
         { className: "qb-topo" },
         h("div", { className: "qb-nome" }, h("span", { className: "small-label" }, "QUADRO BRANCO"), h("b", null, nome)),
-        h("button", { type: "button", className: "qd-btn pri", onClick: onFechar }, "Fechar"),
+        h(
+          "div",
+          { className: "qb-acoes" },
+          ramo
+            ? h("button", { type: "button", className: "qd-btn", "aria-expanded": texto, onClick: () => setTexto(!texto) }, texto ? "Esconder o texto" : "Mostrar o texto")
+            : null,
+          h("button", { type: "button", className: "qd-btn pri", onClick: onFechar }, "Fechar"),
+        ),
       ),
       h(
         "div",
@@ -578,36 +632,41 @@
       erro ? h("p", { className: "understood-error qb-erro", role: "alert" }, erro) : null,
       h(
         "div",
-        { className: "qb-area" },
+        { className: "qb-meio" },
+        ramo && texto ? h(__QBTexto, { page, ramo }) : null,
         h(
-          "svg",
-          {
-            ref: svg,
-            className: "qb-tela" + (fer === "b" ? " borracha" : ""),
-            role: "img",
-            "aria-label": "Área de desenho",
-            onPointerDown: down,
-            onPointerMove: move,
-            onPointerUp: (e) => fim(e, !1),
-            onPointerCancel: (e) => fim(e, !0),
-          },
-          h("g", { transform: tf }, h("g", null, camM), h("path", { ref: vivoM, d: "" }), h("g", null, cam), h("path", { ref: vivo, d: "" })),
-        ),
-        pronto
-          ? tr.length
-            ? null
-            : h("p", { className: "qb-dica" }, "Escreva ou desenhe aqui. Com dois dedos você move e aproxima o quadro.")
-          : h("p", { className: "qb-dica", role: "status" }, P.falhou ? "Não foi possível abrir o quadro agora. Feche e tente de novo." : "Abrindo o quadro…"),
-        h(
-          "div",
-          { className: "qb-zoom" },
-          dedo
-            ? h("button", { type: "button", className: "qd-btn", title: "Mudar o que o dedo faz", onClick: () => setDedo(dedo === "r" ? "d" : "r") }, dedo === "r" ? "Dedo: move" : "Dedo: desenha")
-            : null,
-          h("button", { type: "button", className: "qd-btn sq", "aria-label": "Afastar", onClick: () => zoom(st.v.z / 1.25) }, "−"),
-          h("button", { type: "button", className: "qd-btn sq qb-pct", title: "Voltar a 100%", "aria-label": "Zoom em " + Math.round(v.z * 100) + "%. Voltar a 100%", onClick: () => zoom(1) }, Math.round(v.z * 100) + "%"),
-          h("button", { type: "button", className: "qd-btn sq", "aria-label": "Aproximar", onClick: () => zoom(st.v.z * 1.25) }, "+"),
-          h("button", { type: "button", className: "qd-btn", disabled: !tr.length, onClick: verTudo }, "Ver tudo"),
+        "div",
+          { className: "qb-area" },
+          h(
+            "svg",
+            {
+              ref: svg,
+              className: "qb-tela" + (fer === "b" ? " borracha" : ""),
+              role: "img",
+              "aria-label": "Área de desenho",
+              onPointerDown: down,
+              onPointerMove: move,
+              onPointerUp: (e) => fim(e, !1),
+              onPointerCancel: (e) => fim(e, !0),
+            },
+            h("g", { transform: tf }, h("g", null, camM), h("path", { ref: vivoM, d: "" }), h("g", null, cam), h("path", { ref: vivo, d: "" })),
+          ),
+          pronto
+            ? tr.length
+              ? null
+              : h("p", { className: "qb-dica" }, "Escreva ou desenhe aqui. Com dois dedos você move e aproxima o quadro.")
+            : h("p", { className: "qb-dica", role: "status" }, P.falhou ? "Não foi possível abrir o quadro agora. Feche e tente de novo." : "Abrindo o quadro…"),
+          h(
+            "div",
+            { className: "qb-zoom" },
+            dedo
+              ? h("button", { type: "button", className: "qd-btn", title: "Mudar o que o dedo faz", onClick: () => setDedo(dedo === "r" ? "d" : "r") }, dedo === "r" ? "Dedo: move" : "Dedo: desenha")
+              : null,
+            h("button", { type: "button", className: "qd-btn sq", "aria-label": "Afastar", onClick: () => zoom(st.v.z / 1.25) }, "−"),
+            h("button", { type: "button", className: "qd-btn sq qb-pct", title: "Voltar a 100%", "aria-label": "Zoom em " + Math.round(v.z * 100) + "%. Voltar a 100%", onClick: () => zoom(1) }, Math.round(v.z * 100) + "%"),
+            h("button", { type: "button", className: "qd-btn sq", "aria-label": "Aproximar", onClick: () => zoom(st.v.z * 1.25) }, "+"),
+            h("button", { type: "button", className: "qd-btn", disabled: !tr.length, onClick: verTudo }, "Ver tudo"),
+          ),
         ),
       ),
     );
