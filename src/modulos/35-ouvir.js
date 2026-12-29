@@ -18,7 +18,7 @@
   var __ovLSK = "audis:ov",
     __ovVels = [0.8, 1, 1.25, 1.5, 1.75, 2],
     __ovSonos = [0, 15, 30, 60];
-  // fontes: as vozes pagas ligadas no servidor, [{ id: "el" | "gg" | "gg2"…, nome, chave, tipo?, gratis? }]
+  // fontes: as vozes pagas ligadas no servidor, [{ id: "el" | "gg" | "gg2"…, nome, chave, tipo?, gratis?, sexo?: "f" | "m" }]
   var __ovSrv = { ok: null, p: null, fontes: [], cache: new Map() };
   var __ovGuarda = "audis-voz-v1",
     __ovGuardaMax = 1500;
@@ -728,13 +728,47 @@
       S.fila[i + 1] && __ovBusca(S.fila[i + 1].x, __ovFonteDe(S.fila[i + 1])).catch(() => {});
     };
   }
-  // Segunda voz: um parágrafo com `v` (a fala do segundo apresentador do Podcast, módulo 45) é lido por outra voz.
-  // Voz paga: outra voz da mesma conta de gasto (mesma cota), se houver; senão, a mesma voz.
+  // Duas vozes: um parágrafo com `v` é fala do Podcast (módulo 45), 0 Ana (voz feminina) ou 1 Beto (masculina).
+  // A voz escolhida no leitor lê quem combina com ela; o outro fica com uma voz paga do gênero certo, de preferência
+  // da mesma conta de gasto (mesma cota) ou, se não houver, de outro tipo do Google com cota grátis sobrando no mês.
+  // Sem voz do gênero certo, vale outra voz da mesma conta, só para os dois não soarem iguais; senão, a escolhida.
   function __ovFonteDe(f) {
-    let S = __ovS;
-    if (!S.pars[f.p]?.v) return S.el;
-    let conta = __ovGConta(S.el);
-    return (__ovSrv.fontes.find((o) => o.id !== S.el && __ovGConta(o.id) === conta) || { id: S.el }).id;
+    let S = __ovS,
+      v = S.pars[f.p]?.v,
+      base = __ovFonte(S.el);
+    if (v == null || !base) return S.el;
+    let sexo = v ? "m" : "f";
+    if (base.sexo === sexo) return S.el;
+    let conta = __ovGConta(S.el),
+      outras = __ovSrv.fontes.filter((o) => o.id !== S.el),
+      mesma = outras.filter((o) => __ovGConta(o.id) === conta),
+      certa =
+        mesma.find((o) => o.sexo === sexo) ||
+        (__ovEhGg(base) && outras.find((o) => __ovEhGg(o) && o.sexo === sexo && o.gratis > 0 && __ovGMes(o.id) < o.gratis));
+    // sem saber o gênero da escolhida, só Beto muda de voz
+    return (certa || (base.sexo || v ? mesma[0] : null) || base).id;
+  }
+  // gênero de uma voz do aparelho pelo nome ("f", "m" ou "" se não dá para saber)
+  function __ovSexoAp(v) {
+    let n = String(v?.name || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+    return /female|feminin|luciana|francisca|maria|heloisa|leticia|fernanda|joana|catarina|raquel|camila|vitoria|thalita|brenda|elza|giovanna|leila|manuela|yara|flo\b|sandy|shelley|grandma|google portugues/.test(n)
+      ? "f"
+      : /\bmale|masculin|daniel|antonio|felipe|ricardo|cristiano|duarte|donato|fabio|humberto|julio|nicolau|valerio|eddy|reed|rocko|grandpa/.test(n)
+        ? "m"
+        : "";
+  }
+  // o mesmo para a voz do aparelho: { voz, grave }, onde `grave` pede um tom mais baixo (Beto sem voz própria)
+  function __ovVozAp(vozes, voz, v) {
+    if (v == null || !voz) return { voz, grave: v === 1 };
+    let sexo = v ? "m" : "f",
+      s = __ovSexoAp(voz);
+    if (s === sexo) return { voz, grave: !1 };
+    let outras = vozes.filter((o) => o !== voz && o.lang === voz.lang),
+      certa = outras.find((o) => __ovSexoAp(o) === sexo);
+    if (certa) return { voz: certa, grave: !1 };
+    // não há voz do gênero certo: Beto fica com uma que não se sabe qual é, ou com a mesma num tom mais grave
+    let neutra = v ? outras.find((o) => !__ovSexoAp(o)) : null;
+    return { voz: neutra || voz, grave: !!v && !neutra };
   }
   // a voz paga falhou: para no mesmo parágrafo e avisa; tocar de novo tenta outra vez a mesma voz
   // (a voz do aparelho não entra no lugar: onde há voz paga, ela não é usada)
@@ -799,12 +833,9 @@
       voz = vozes.find((v) => v.name === cfg.voz) || vozes[0] || null,
       u = new SpeechSynthesisUtterance(f.x);
     u.lang = voz ? voz.lang : "pt-BR";
-    voz && (u.voice = voz);
-    if (S.pars[f.p]?.v) {
-      // voz do aparelho: outra voz do mesmo idioma, se houver; senão, a mesma voz num tom mais grave
-      let outra = voz ? vozes.find((v) => v !== voz && v.lang === voz.lang) : null;
-      outra ? (u.voice = outra) : (u.pitch = 0.75);
-    }
+    let quem = __ovVozAp(vozes, voz, S.pars[f.p]?.v);
+    quem.voz && (u.voice = quem.voz);
+    quem.grave && (u.pitch = 0.75);
     u.rate = cfg.v;
     u.onend = () => {
       if (g !== S.gen) return;

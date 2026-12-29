@@ -42,6 +42,7 @@ Abra http://127.0.0.1:5173. O app sobe com os seus dados (pasta `dados/`). Depoi
 | `npm run test:sinc` e `npm run test:sinc-telas` | Testes da sincronização, com um GitHub simulado (o segundo abre dois "celulares" e o computador no navegador) |
 | `npm run test:tempo` | Teste do cronômetro de estudo e do quadro de tempo do Desempenho, com relógio simulado |
 | `npm run test:quadro` | Teste do quadro branco dos ramos em tela de tablet, com caneta e dedos simulados |
+| `npm run test:podcast` | Teste do podcast do mapa (cobertura dos ramos e as duas vozes), com o Claude e as vozes simulados |
 | `npm run test:videos` | Teste dos vídeos do assunto, com o Google Drive simulado |
 | `npm run test:incidencia` | Teste da incidência por ramo e por banca, com um relatório e uma resposta do Claude simulados |
 | `npm run test:smoke` | Abre as 14 telas principais num navegador e confere que carregam sem erro. Usa uma cópia dos dados. Precisa de `npm install` e `npx playwright install chromium` |
