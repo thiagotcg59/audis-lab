@@ -16,6 +16,7 @@
     "dados:sincronizar": "node scripts/sincronizar-dados.mjs",
     "test:tempo": "node testes/tempo.mjs",
     "test:incidencia": "node testes/incidencia.mjs",
+    "test:videos": "node testes/videos.mjs",
     "test:quadro": "node testes/quadro.mjs",
     "test:sinc": "node testes/sinc.mjs",
     "test:sinc-telas": "node testes/sinc-telas.mjs"

@@ -12757,3 +12757,124 @@ dialog.qb[open] {
     width: 96px;
   }
 }
+
+/* Vídeos do assunto (src/modulos/50-videos-do-assunto.js) */
+.vd-lista {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.vd-lista li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.vd-ver,
+.vd-ed {
+  background: none;
+  border: 0;
+  padding: 8px 0;
+  cursor: pointer;
+  color: #516a43;
+  font:
+    15px/1.4 Arial,
+    sans-serif;
+}
+.vd-ver {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.vd-ver span {
+  min-width: 0;
+}
+.vd-ver i {
+  font-style: normal;
+  font-size: 12px;
+}
+.vd-ed {
+  color: var(--muted);
+  font-size: 13.5px;
+}
+.vd-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.vd-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font:
+    600 13px/1.4 Arial,
+    sans-serif;
+}
+.vd-form input {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 9px 11px;
+  border: 1px solid #cfd5c7;
+  border-radius: 8px;
+  background: #fff;
+  color: var(--ink);
+  font:
+    16px Arial,
+    sans-serif;
+}
+dialog.vd {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  box-sizing: border-box;
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+  background: #fff;
+  color: var(--ink);
+}
+dialog.vd[open] {
+  display: flex;
+  flex-direction: column;
+}
+.vd-topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+}
+.vd-topo b {
+  flex: 1 1 180px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font:
+    600 16px/1.3 Arial,
+    sans-serif;
+}
+.vd iframe {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  border: 0;
+  background: #000;
+}
+.vd-nota {
+  margin: 0;
+  padding: 8px 14px;
+  color: var(--muted);
+  font:
+    13.5px/1.4 Arial,
+    sans-serif;
+}

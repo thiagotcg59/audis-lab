@@ -42,6 +42,7 @@ Abra http://127.0.0.1:5173. O app sobe com os seus dados (pasta `dados/`). Depoi
 | `npm run test:sinc` e `npm run test:sinc-telas` | Testes da sincronização, com um GitHub simulado (o segundo abre dois "celulares" e o computador no navegador) |
 | `npm run test:tempo` | Teste do cronômetro de estudo e do quadro de tempo do Desempenho, com relógio simulado |
 | `npm run test:quadro` | Teste do quadro branco dos ramos em tela de tablet, com caneta e dedos simulados |
+| `npm run test:videos` | Teste dos vídeos do assunto, com o Google Drive simulado |
 | `npm run test:incidencia` | Teste da incidência por ramo e por banca, com um relatório e uma resposta do Claude simulados |
 | `npm run test:smoke` | Abre as 14 telas principais num navegador e confere que carregam sem erro. Usa uma cópia dos dados. Precisa de `npm install` e `npx playwright install chromium` |
 
@@ -69,6 +70,7 @@ src/
     45-podcast-do-mapa.js  aba Podcast do mapa: um episódio por página, escrito pelo Claude e lido em voz alta
     46-apresentacao.js    aba Apresentação do mapa: um filme interativo por página, pronto ou gerado pelo Claude
     49-quadro-branco.js   quadro branco de cada ramo, na aba Explicações do mapa
+    50-videos-do-assunto.js  vídeos do assunto, guardados no Google Drive do aluno
   apresentacoes/          apresentações prontas, uma página HTML cada, e _motor.html, o motor das geradas (entram no app.js pelo build)
   90-nucleo-2.js          resto do núcleo: Material, Erros, Professor, Desempenho, Adicionar, rotas
   app.css                 estilos
@@ -147,6 +149,14 @@ As pontes (`ia/voz.mjs`) foram testadas contra uma ElevenLabs e um Google simula
 Sem chave, o app funciona normalmente e esconde o que depende de IA.
 
 A ponte foi testada contra uma API simulada (formato dos pedidos, rodadas com ferramentas, imagens, erros, senha). Ainda não rodou contra a API real: o primeiro uso com a sua chave é o teste. Imagens muito pesadas (acima de uns 3 MB) podem não passar pelo limite de envio do Vercel.
+
+## Vídeos do assunto
+
+Na página de cada assunto do edital, o cartão **Vídeos do assunto** guarda o link das suas aulas em MP4. O arquivo fica no seu Google Drive; o Audis guarda só o link, que sincroniza com os outros dados.
+
+- **Quem vê:** quem decide é o Drive. Com o Acesso geral do arquivo em "Restrito" e ninguém na lista, só a sua conta abre o vídeo, mesmo que alguém tenha o link.
+- **Como toca:** no player do Drive, em tela cheia dentro do app. O navegador precisa estar com a sua conta Google conectada. Navegadores que bloqueiam cookies de terceiros podem não mostrar um vídeo privado dentro do app; nesse caso, use "Abrir no Google Drive", no topo do player.
+- **Onde funciona:** precisa de internet. No claude.ai o player não carrega.
 
 ## PDFs do assunto
 
