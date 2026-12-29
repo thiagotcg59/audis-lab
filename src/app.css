@@ -11871,6 +11871,28 @@ details.me-linhas-w[open] > summary {
   margin-left: 8px;
   vertical-align: 1px;
 }
+/* bancas que cobraram o ramo, embaixo do nome dele */
+.in-bancas {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  color: var(--muted);
+  font:
+    12px/1.5 Arial,
+    sans-serif;
+}
+.in-bancas li {
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.in-bancas b {
+  color: var(--ink);
+}
 .in-lendo {
   flex-basis: 100%;
 }

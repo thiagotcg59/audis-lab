@@ -6,7 +6,7 @@
   // s a explicação simples e e o exemplo.
   // Ids para o leitor destacar o trecho: na aba Ramos, rr-s- e rr-e- + id; na aba Explicações, mx-h-, mx-x-, mx-e-
   // (ramo) e mx-i-, mx-s-, mx-g- (afirmação).
-  // A aba Explicações mostra também a incidência do módulo 44: a etiqueta ao lado do nome do ramo e o "Nx" da afirmação.
+  // A aba Explicações mostra também a incidência do módulo 44: a etiqueta ao lado do nome do ramo, as bancas embaixo dele e o "Nx" da afirmação.
   var __rrS = { busy: {}, err: {} };
   function __rrSig(ramo, item) {
     return __rdHash(
@@ -231,6 +231,7 @@
           { key: r.b.id, className: "mx-b" },
           // o nome do ramo fica sozinho no primeiro nó de texto: a caneta mede por ele (__cnMede); depois, a incidência (módulo 44)
           h("h3", { id: "mx-h-" + r.b.id }, r.b.t, h(__INEtiqueta, { page, ramo: r.b })),
+          h(__INBancas, { page, ramo: r.b }),
           h(__QBBotao, { tem: !!lousa[page.id + "-" + r.b.id]?.tr.length, nome: r.b.t, onClick: () => setQuadro({ rid: r.b.id, t: r.b.t }) }),
           r.n.s ? h("p", { id: "mx-x-" + r.b.id }, r.n.s) : null,
           r.n.e ? ex("mx-e-" + r.b.id, r.n.e) : null,
