@@ -42,6 +42,7 @@ Abra http://127.0.0.1:5173. O app sobe com os seus dados (pasta `dados/`). Depoi
 | `npm run test:sinc` e `npm run test:sinc-telas` | Testes da sincronização, com um GitHub simulado (o segundo abre dois "celulares" e o computador no navegador) |
 | `npm run test:tempo` | Teste do cronômetro de estudo e do quadro de tempo do Desempenho, com relógio simulado |
 | `npm run test:quadro` | Teste do quadro branco dos ramos em tela de tablet, com caneta e dedos simulados |
+| `npm run test:incidencia` | Teste da incidência por ramo e por banca, com um relatório e uma resposta do Claude simulados |
 | `npm run test:smoke` | Abre as 14 telas principais num navegador e confere que carregam sem erro. Usa uma cópia dos dados. Precisa de `npm install` e `npx playwright install chromium` |
 
 ## Estrutura
@@ -64,7 +65,7 @@ src/
     39-pdf-do-assunto.js  PDFs do assunto: leitor e conversa com o Claude
     40-mapa-estudado.js   páginas do mapa estudadas e revisadas, e os gráficos
     43-entendimento-do-ramo.js  entendimento de cada ramo, com sugestão do Claude
-    44-incidencia-do-ramo.js  incidência de cada ramo, pelo relatório em PDF e pela imagem
+    44-incidencia-do-ramo.js  incidência de cada ramo, no total e por banca, pelo relatório em PDF e pela imagem
     45-podcast-do-mapa.js  aba Podcast do mapa: um episódio por página, escrito pelo Claude e lido em voz alta
     46-apresentacao.js    aba Apresentação do mapa: um filme interativo por página, pronto ou gerado pelo Claude
     49-quadro-branco.js   quadro branco de cada ramo, na aba Explicações do mapa

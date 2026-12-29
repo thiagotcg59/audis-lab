@@ -996,6 +996,7 @@
                     )
                   : null,
               ),
+          ed ? null : h(__INBancas, { page, ramo: b }),
           !ed && sel === b.id ? h(__RRAcoes, { map, page, ramo: b }) : null,
           h(__MPSubs, { map, ramo: b }),
           h(
