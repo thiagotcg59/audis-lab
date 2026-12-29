@@ -76,6 +76,20 @@ try {
     assert.deepEqual([b.x, b.y, b.width, b.height], [0, 0, 820, 1180]);
     assert.match(await Q.locator('.qb-nome').innerText(), /Controle difuso/);
   });
+  await passo('o texto do ramo aparece junto do quadro, e dá para esconder', async () => {
+    const t = Q.locator('.qb-texto');
+    for (const x of [/deixar de aplicar a lei/, /Ana discute um tributo/, /Qualquer juiz ou tribunal/]) assert.match(await t.innerText(), x);
+    let b = await t.boundingBox(), a = await area();
+    assert.ok(b.y + b.height <= a.y + 1 && a.height > 500, 'em pé: texto em cima');
+    await page.setViewportSize({ width: 1180, height: 820 });
+    b = await t.boundingBox(); a = await area();
+    assert.ok(b.x + b.width <= a.x + 1 && a.width > 700, 'deitado: texto à esquerda');
+    await page.setViewportSize({ width: 820, height: 1180 });
+    await bot('Esconder o texto').click();
+    assert.equal(await t.count(), 0);
+    await bot('Mostrar o texto').click();
+    await t.waitFor();
+  });
   await passo('antes de aparecer uma caneta, o dedo desenha', async () => {
     await dedos(linha(60, 60, 260, 60).map(p => [p]));
     await nTr(1);
@@ -138,7 +152,7 @@ try {
       for (const f of ['Lápis', 'Formas']) {
         await bot(f).click();
         assert.ok(await Q.evaluate(d => d.scrollWidth <= d.clientWidth), `${w}px, ${f}`);
-        assert.ok((await area()).height > 250, `${w}px, ${f}: sobra espaço para desenhar`);
+        assert.ok((await area()).height > 180, `${w}px, ${f}: sobra espaço para desenhar`);
       }
       await foto('quadro-' + w);
     }
@@ -160,6 +174,7 @@ try {
     await page.getByText('Quadros de ramos que não estão mais nesta página:').waitFor();
     await page.getByRole('button', { name: '✎ Controle difuso', exact: true }).click();
     await espera(async () => (await Q.locator('svg.qb-tela > g > g path').count()) === 9, 'traços do ramo antigo');
+    assert.equal(await Q.locator('.qb-texto').count(), 0);
     await bot('Apagar tudo').click(); await bot('Apagar').click();
     await espera(() => !fs.existsSync(arq), 'documento apagado');
     await bot('Desfazer').click(); await nTr(9);
