@@ -59,6 +59,19 @@ export function tipoGoogle(nome, modelo) {
   return { tipo: '', gratis: null }; // tipo que o app não conhece: não mostra a cota
 }
 
+// Gênero da voz ("f", "m" ou "" se o app não conhece), para o Podcast dar a Ana a feminina e a Beto a masculina.
+// Vozes do Chirp 3 HD e do Gemini: docs.cloud.google.com/text-to-speech/docs/chirp3-hd (dez/2026).
+const FEMININAS = /^(achernar|aoede|autonoe|callirrhoe|despina|erinome|gacrux|kore|laomedeia|leda|pulcherrima|sulafat|vindemiatrix|zephyr)$/i;
+const MASCULINAS = /^(achird|algenib|algieba|alnilam|charon|enceladus|fenrir|iapetus|orus|puck|rasalgethi|sadachbia|sadaltager|schedar|umbriel|zubenelgenubi)$/i;
+// Vozes clássicas do português do Brasil, pela letra
+const CLASSICAS = { a: 'f', b: 'm', c: 'f', d: 'f', e: 'm' };
+export function sexoGoogle(nome) {
+  const n = String(nome).split('-').at(-1);
+  if (FEMININAS.test(n)) return 'f';
+  if (MASCULINAS.test(n)) return 'm';
+  return /^pt-BR-(wavenet|neural2|standard)-[a-e]$/i.test(nome) ? CLASSICAS[n.toLowerCase()] : '';
+}
+
 export const vozConfigurada = () => elLigada() || ggLigada();
 // Muda quando a voz ou o modelo mudam: o app usa para não tocar áudio guardado de outra voz.
 // (A da ElevenLabs continua igual à de antes, para o áudio já guardado nos aparelhos continuar valendo.)
@@ -80,7 +93,7 @@ export function vozesConfiguradas() {
     const vs = vozesGg(), varios = new Set(vs.map((v) => v.modelo).filter(Boolean)).size > 1;
     for (const v of vs) {
       const t = tipoGoogle(v.nome, v.modelo);
-      out.push({ id: v.id, nome: rotuloGg(v, t, varios), chave: chaveGg(v), tipo: t.tipo, gratis: t.gratis });
+      out.push({ id: v.id, nome: rotuloGg(v, t, varios), chave: chaveGg(v), tipo: t.tipo, gratis: t.gratis, sexo: sexoGoogle(v.nome) });
     }
   }
   return out;
