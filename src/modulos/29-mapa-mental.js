@@ -119,6 +119,8 @@
   async function __mpDropImg(p) {
     // as anotações à caneta da página (módulo 42) vão junto
     __cnDrop(p.id);
+    // os quadros brancos dos ramos (módulo 49)
+    __qbDrop(p.id);
     // e a apresentação gerada para ela (módulo 46)
     __apDrop(p.id);
     try {

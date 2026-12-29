@@ -183,6 +183,10 @@
     let h = __rdR.createElement,
       ia = __rrUsaIa(),
       [conf, setConf] = __rdR.useState(!1),
+      // quadro branco aberto (módulo 49): { rid, t }
+      [quadro, setQuadro] = __rdR.useState(null),
+      lousa = __qbUse(page.id).docs,
+      soltos = __qbSoltos(page, lousa),
       ramos = page.ramos.map((b) => ({ b, n: __rrNota(page, b), itens: b.itens.map((x) => ({ x, n: __rrNota(page, b, x) })) })),
       tem = (r) => !!(r.n.s || r.n.e || r.itens.some((v) => v.n.s || v.n.e)),
       com = ramos.filter(tem),
@@ -227,6 +231,7 @@
           { key: r.b.id, className: "mx-b" },
           // o nome do ramo fica sozinho no primeiro nó de texto: a caneta mede por ele (__cnMede); depois, a incidência (módulo 44)
           h("h3", { id: "mx-h-" + r.b.id }, r.b.t, h(__INEtiqueta, { page, ramo: r.b })),
+          h(__QBBotao, { tem: !!lousa[page.id + "-" + r.b.id]?.tr.length, nome: r.b.t, onClick: () => setQuadro({ rid: r.b.id, t: r.b.t }) }),
           r.n.s ? h("p", { id: "mx-x-" + r.b.id }, r.n.s) : null,
           r.n.e ? ex("mx-e-" + r.b.id, r.n.e) : null,
           h(
@@ -251,6 +256,15 @@
           ),
         ),
       ),
+      soltos.length
+        ? h(
+            "div",
+            { className: "mx-b" },
+            h("p", { className: "mx-aviso" }, "Quadros de ramos que não estão mais nesta página:"),
+            soltos.map((q) => h("button", { key: q.id, type: "button", className: "qd-btn qb-abrir tem", onClick: () => setQuadro({ rid: q.rid, t: q.t }) }, "✎ " + q.t)),
+          )
+        : null,
+      quadro ? h(__QB, { key: quadro.rid, map, page, rid: quadro.rid, nome: quadro.t, onFechar: () => setQuadro(null) }) : null,
       busy
         ? h("div", { className: "qd-reading", role: "status" }, h("span", { className: "qd-spin" }), "✦ O Claude está escrevendo a explicação…")
         : conf

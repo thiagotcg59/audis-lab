@@ -15,6 +15,7 @@
     "dados:empacotar": "node scripts/empacotar-dados.mjs",
     "dados:sincronizar": "node scripts/sincronizar-dados.mjs",
     "test:tempo": "node testes/tempo.mjs",
+    "test:quadro": "node testes/quadro.mjs",
     "test:sinc": "node testes/sinc.mjs",
     "test:sinc-telas": "node testes/sinc-telas.mjs"
   },
