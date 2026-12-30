@@ -35,7 +35,7 @@ const abre = async (quando, largura = 390) => {
   for (let i = 0; i < 20 && !(fs.existsSync(arq) && plano().ate === quando && plano().dia?.d === quando); i++) await passa(1);
 };
 const passa = async s => { await page.clock.runFor(s * 1000); await pausa(250); };
-const dia = r => page.locator('.cr-dia').filter({ has: page.locator('summary b', { hasText: r }) });
+const dia = r => page.locator('.cr-sem > .cr-dia:has(.cr-dia-r)').filter({ has: page.locator('summary b', { hasText: r }) });
 const pend = () => page.locator('.cr-pend .cr-i');
 const est = () => { try { return JSON.parse(fs.readFileSync(path.join(tmp, 'db/ciclo/andamento.json'))).est || {}; } catch { return {}; } };
 const foto = async (nome, l = page) => { if (FOTOS) { fs.mkdirSync(FOTOS, { recursive: true }); await l.screenshot({ path: path.join(FOTOS, nome + '.png') }); } };
@@ -113,6 +113,27 @@ try {
     const total = plano().ant.flatMap(x => x.it).filter(i => i.a === a).reduce((s, i) => s + i.f, 0);
     assert.equal(!!est()[a], total >= 0.995);
     assert.ok(Math.abs(plano().prog[a] - total) < 0.01);
+  });
+
+  await passo('Já estudado mostra o concluído por dia, o marcado no Edital e a última revisão', async () => {
+    const hist = () => page.locator('.cr-sec').filter({ has: page.locator('h2', { hasText: 'Já estudado' }) });
+    const feitos = new Set([...Object.keys(est()), ...plano().ant.flatMap(x => x.it.filter(i => i.ok).map(i => i.a))]);
+    assert.ok(feitos.size >= 2);
+    assert.equal(await hist().locator('li').count(), feitos.size);
+    // concluído no Edital num dia que passou, fora do plano, com revisão marcada no mapa
+    const A = 'd9a40';
+    await page.evaluate(async a => {
+      const db = await window.claude.use('db'), r = db.doc('ciclo/andamento'), d = (await r.get()).data() || {};
+      await r.set({ ...d, est: { ...d.est, [a]: '2026-12-29' } });
+      await db.doc('mapas/m1').set({ nome: 'Mapa', disc: 'X', ci: a, pags: [{ id: 'p1', est: '2026-12-29', rev: ['2027-01-03'] }] });
+    }, A);
+    await abre('2027-01-05');
+    const li = hist().locator('li').filter({ has: page.locator(`a[href*="${A}"]`) });
+    assert.match(await li.innerText(), /revisado em 03\/01/);
+    const d = page.locator('.cr-dia.ido').filter({ has: page.locator('summary b', { hasText: 'terça 29/12' }) });
+    assert.match(await d.locator('summary').textContent(), /mais 1 fora do plano/);
+    assert.equal(await d.locator('.cr-fora li').count(), 1);
+    await foto('ja-estudado-390', hist());
   });
 
   await passo('nada estoura a largura', async () => {

@@ -12183,10 +12183,33 @@ details.me-linhas-w[open] > summary {
   border-top: 1px solid var(--line);
   padding-top: 14px;
 }
-.cr-pend .cr-pend-d {
+.cr-pend .cr-pend-d,
+.cr-fora .cr-pend-d {
   margin: 14px 0 0;
   font-size: 13px;
   color: var(--muted);
+}
+.cr-hist {
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 0;
+  font:
+    14px/1.4 Arial,
+    sans-serif;
+}
+.cr-hist li {
+  padding: 8px 0;
+  overflow-wrap: anywhere;
+}
+.cr-hist li + li {
+  border-top: 1px solid var(--line);
+}
+.cr-hist .meta {
+  display: block;
+  margin-top: 3px;
+}
+.cr-dia:first-child {
+  border-top: 0;
 }
 .cr-dia.ido > .cr-g:last-child {
   margin-bottom: 12px;

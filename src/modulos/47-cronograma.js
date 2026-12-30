@@ -312,6 +312,21 @@
     }
     return { ...doc, dia, ant, ate: hoje };
   }
+  // --- histórico ---
+  // tudo o que já foi estudado, do mais recente para o mais antigo: assuntos marcados como estudados (aqui ou no
+  // Edital) e os pedaços já feitos dos que ainda não acabaram. `rev` é a última revisão marcada nas páginas do mapa.
+  function __crHist(P, doc, an) {
+    let L = [],
+      partes = {};
+    for (let x of [...doc.ant, ...(doc.dia ? [doc.dia] : [])]) for (let i of x.it) i.ok && !an.est[i.a] && (partes[i.a] = [partes[i.a] || "", i.em || x.d].sort()[1]);
+    for (let [a, o] of P.porAss) {
+      let d = __crData(an.est[a]) || partes[a];
+      if (!d) continue;
+      let rev = (__ciMapaDe(a)?.pags || []).flatMap(__meRev).sort().at(-1) || "";
+      L.push({ o, d, parte: !an.est[a], rev });
+    }
+    return L.sort((x, y) => (x.d < y.d ? 1 : x.d > y.d ? -1 : x.o.d.i - y.o.d.i || x.o.k - y.o.k));
+  }
   // --- o plano ---
   // Devolve { discs, dias, porData, atraso, ... }. `dias` vai do início à prova; os dias antes de `de` (hoje, ou o
   // início) não recebem assuntos. Com `fixo` (o plano de hoje já guardado), o dia de hoje fica como está.
@@ -795,16 +810,70 @@
       ),
     );
   }
+  function __CRHistItens({ L }) {
+    let h = __rdR.createElement;
+    return h(
+      "ul",
+      { className: "cr-hist" },
+      L.map(({ o, parte, rev }) =>
+        h(
+          "li",
+          { key: o.a.id },
+          h(re, { className: "text-link", href: "/assunto?a=" + encodeURIComponent(o.a.id) }, __crNome(o.a.t)),
+          h(
+            "span",
+            { className: "meta" },
+            h("i", { className: "cr-pt", style: { background: o.d.cor } }),
+            o.d.d.n,
+            parte ? " · só uma parte" : "",
+            rev ? " · revisado em " + __crBR(rev) : " · sem revisão",
+          ),
+        ),
+      ),
+    );
+  }
+  function __CRHist({ P, hist }) {
+    let h = __rdR.createElement,
+      dias = [...new Set(hist.map((x) => x.d))];
+    return h(
+      "section",
+      { className: "cr-sec" },
+      h("h2", null, "Já estudado"),
+      h(
+        "p",
+        { className: "meta" },
+        hist.length ? "O que você já concluiu, por dia. Toque num assunto para revisar." : "O que você marcar como concluído aparece aqui, por dia, para revisar.",
+      ),
+      hist.length
+        ? h(
+            "div",
+            { className: "cr-sem" },
+            dias.map((d, i) => {
+              let L = hist.filter((x) => x.d === d);
+              return h(
+                "details",
+                { className: "cr-dia", key: d, open: i < 3 || void 0 },
+                h("summary", null, h("b", null, __crRotulo(d, P.hoje)), h("span", { className: "meta" }, " · ", L.length === 1 ? "1 assunto" : L.length + " assuntos")),
+                h(__CRHistItens, { L }),
+              );
+            }),
+          )
+        : null,
+    );
+  }
   // um dia que passou: o que estava no plano e quanto foi feito
-  function __CRIdo({ P, dd, it }) {
+  function __CRIdo({ P, dd, it, fora }) {
     let h = __rdR.createElement,
       n = it.filter((i) => i.ok).length;
-    if (!it.length) return h("span", { className: "meta" }, dd.fase === "f" ? "Folga" : "Passou");
-    return h(__rdR.Fragment, null, h(__CRDiaResumo, { P, dd: { ...dd, fase: "m", it, rev: !1, disc: !1 } }), h("span", { className: "meta" }, " · ", n === it.length ? "tudo feito" : `${n} de ${it.length} feitos`));
+    let mais = fora.length ? `${it.length ? "mais " : ""}${fora.length} fora do plano` : "";
+    if (!it.length) return h("span", { className: "meta" }, dd.fase === "f" ? "Folga" : mais ? "" : "Passou", dd.fase === "f" && mais ? " · " : "", mais);
+    return h(__rdR.Fragment, null, h(__CRDiaResumo, { P, dd: { ...dd, fase: "m", it, rev: !1, disc: !1 } }), h("span", { className: "meta" }, " · ", n === it.length ? "tudo feito" : `${n} de ${it.length} feitos`, mais ? " · " + mais : ""));
   }
-  function __CRSemanas({ P, doc, an }) {
+  function __CRSemanas({ P, doc, an, hist }) {
     let h = __rdR.createElement,
       ido = (d) => (doc.ant.find((x) => x.d === d)?.it || []).map((i, idx) => ({ ...i, idx, ok: i.ok || !!an.est[i.a] })).filter((i) => P.porAss.get(i.a)),
+      // estudado naquele dia sem estar no plano dele
+      fora = (d) => hist.filter((x) => x.d === d && !((d === P.hoje ? P.fixo : doc.ant.find((y) => y.d === d))?.it || []).some((i) => i.a === x.o.a.id)),
       atrasados = P.pend.filter((i) => !i.ok).length,
       semanas = [];
     for (let dd of P.dias) (semanas[dd.sem] ||= []).push(dd);
@@ -833,8 +902,9 @@
             h(
               "details",
               { className: "cr-dia" + (dd.d === P.hoje ? " hoje" : "") + (dd.d < P.hoje ? " ido" : ""), key: dd.d },
-              h("summary", null, h("b", null, __crRotulo(dd.d, P.hoje)), h("span", { className: "cr-dia-r" }, dd.d < P.hoje ? h(__CRIdo, { P, dd, it: ido(dd.d) }) : h(__CRDiaResumo, { P, dd }), dd.d === P.hoje && dd.fase !== "f" && atrasados ? h("span", { className: "meta" }, ` · mais ${atrasados} de dias anteriores`) : null)),
+              h("summary", null, h("b", null, __crRotulo(dd.d, P.hoje)), h("span", { className: "cr-dia-r" }, dd.d < P.hoje ? h(__CRIdo, { P, dd, it: ido(dd.d), fora: fora(dd.d) }) : h(__CRDiaResumo, { P, dd }), dd.d === P.hoje && dd.fase !== "f" && atrasados ? h("span", { className: "meta" }, ` · mais ${atrasados} de dias anteriores`) : null)),
               dd.d < P.hoje ? h(__CRItens, { P, it: ido(dd.d), marcar: (idx, sim) => __crMarcar(dd.d, idx, sim) }) : null,
+              dd.d <= P.hoje && fora(dd.d).length ? h("div", { className: "cr-fora" }, h("p", { className: "cr-pend-d" }, "Estudado neste dia, fora do plano"), h(__CRHistItens, { L: fora(dd.d) })) : null,
               dd.d >= P.de && dd.fase === "m" ? h(__CRItens, { P, it: dd.it }) : null,
               dd.d >= P.hoje && (dd.fase === "m" || dd.fase === "f" || dd.fase === "r")
                 ? h(
@@ -997,6 +1067,7 @@
       doc = pronto && ed.discs.length ? __crVirar(ed, an, lido, hoje) : lido,
       virou = doc !== lido,
       P = __crPlano(ed, an, doc, hoje),
+      hist = __crHist(P, doc, an),
       dd = P.dias.find((x) => x.d === hoje),
       fixar = pronto && !virou && !P.fixo && dd && dd.fase === "m" && dd.it.length > 0;
     __rdR.useEffect(() => {
@@ -1036,7 +1107,8 @@
             ),
             __crS.err ? h("p", { className: "cr-erro", role: "alert" }, __crS.err) : null,
             h(__CRHoje, { P, doc, an }),
-            h(__CRSemanas, { P, doc, an }),
+            h(__CRHist, { P, hist }),
+            h(__CRSemanas, { P, doc, an, hist }),
             h(__CRMaterias, { P }),
             h(__CRAjustes, { P, ed }),
           ),
