@@ -12168,6 +12168,29 @@ details.me-linhas-w[open] > summary {
   border-color: #9aa39a;
   color: var(--ink);
 }
+.cr-pend {
+  margin-top: 12px;
+}
+.cr-pend h3,
+.cr-de-hoje {
+  margin: 0;
+  font:
+    700 14px/1.4 Arial,
+    sans-serif;
+}
+.cr-de-hoje {
+  margin-top: 16px;
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+}
+.cr-pend .cr-pend-d {
+  margin: 14px 0 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+.cr-dia.ido > .cr-g:last-child {
+  margin-bottom: 12px;
+}
 .cr-como {
   margin: 12px 0 0;
 }

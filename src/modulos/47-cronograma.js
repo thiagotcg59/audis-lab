@@ -1,7 +1,7 @@
   // Cronograma (/cronograma, módulo 47): do primeiro dia de estudo até a prova, o que estudar em cada dia.
   // É uma fila que se ajusta: o plano é refeito a cada abertura a partir de hoje, com o que ainda falta do edital
   // (assuntos não marcados como estudados no andamento do Ciclo, `est`) dividido pelo tempo que resta até o fim da
-  // matéria nova. Dia perdido ou folga encurta o tempo de cada assunto que falta; adiantar alonga.
+  // matéria nova. O que não foi feito num dia acumula em hoje; folga encurta o tempo do que falta; adiantar alonga.
   // Regras:
   //   - tempo de cada disciplina: proporcional a questões × peso (`q` e `peso` do edital), com um piso de horas;
   //   - dentro da disciplina, a ordem é pelo que mais cai (alta, média, baixa) e o tempo de cada assunto segue 4:2:1;
@@ -17,6 +17,9 @@
   //   pri  { <id do assunto>: { p: 1 baixa | 2 média | 3 alta, f: "m" marcado pelo aluno | "e" estimativa } }
   //   prog { <id do assunto>: fração já estudada (0 a 1) de um assunto que ocupa mais de um dia }
   //   dia  { d: "AAAA-MM-DD", it: [{ a, m minutos, f fração do assunto, ok }] }  o plano de hoje, fixado ao abrir o dia
+  //   ant  [{ d, it: [{ a, m, f, ok, em: dia em que foi marcado, s: 1 se voltou para a fila }] }]  o plano dos dias que
+  //        passaram; o que não foi marcado acumula em hoje (`P.pend`) até ser feito ou voltar para a fila
+  //   ate  "AAAA-MM-DD" até que dia (sem contar ele) `ant` está em ordem; quem cuida disso é `__crVirar`
   //   disc ["AAAA-MM-DD"] discursivas feitas;  rev ["AAAA-MM-DD"] revisões de domingo feitas
   var __crS = { doc: null, ready: !1, loaded: !1, listeners: new Set(), err: "", pend: 0, est: "", ia: null };
   var __crLSK = "audis:cr",
@@ -123,21 +126,28 @@
       prog = {};
     for (let [k, v] of Object.entries(obj(x.pri))) v && [1, 2, 3].includes(v.p) && (pri[k] = { p: v.p, f: v.f === "m" ? "m" : "e" });
     for (let [k, v] of Object.entries(obj(x.prog))) typeof v == "number" && v > 0 && (prog[k] = Math.min(1, v));
-    let dia = null;
-    x.dia &&
-      __crData(x.dia.d) &&
-      Array.isArray(x.dia.it) &&
-      (dia = {
-        d: x.dia.d,
-        it: x.dia.it
-          .filter((i) => i && typeof i.a == "string" && i.m > 0 && i.f > 0)
-          .map((i) => ({ a: i.a, m: +i.m, f: Math.min(1, +i.f), ok: !!i.ok })),
-      });
-    return { cfg, pri, prog, dia, disc: datas(x.disc) || [], rev: datas(x.rev) || [] };
+    let umDia = (v) =>
+        v && __crData(v.d) && Array.isArray(v.it)
+          ? {
+              d: v.d,
+              it: v.it
+                .filter((i) => i && typeof i.a == "string" && i.m > 0 && i.f > 0)
+                .map((i) => ({
+                  a: i.a,
+                  m: +i.m,
+                  f: Math.min(1, +i.f),
+                  ok: !!i.ok,
+                  ...(i.ok && __crData(i.em) ? { em: i.em } : {}),
+                  ...(i.s ? { s: 1 } : {}),
+                })),
+            }
+          : null,
+      ant = (Array.isArray(x.ant) ? x.ant : []).map(umDia).filter(Boolean);
+    return { cfg, pri, prog, dia: umDia(x.dia), ant, ate: __crData(x.ate), disc: datas(x.disc) || [], rev: datas(x.rev) || [] };
   }
   function __crSave(fn) {
-    let { cfg, pri, prog, dia, disc, rev } = fn(__crDoc());
-    __crS.doc = { cfg, pri, prog, dia, disc, rev };
+    let { cfg, pri, prog, dia, ant, ate, disc, rev } = fn(__crDoc());
+    __crS.doc = { cfg, pri, prog, dia, ant, ate, disc, rev };
     __crS.pend++;
     try {
       localStorage.setItem(__crLSK, JSON.stringify(__crS.doc));
@@ -245,6 +255,63 @@
       peso = +d.peso || +ref.peso || 1;
     return { q, peso, pts: q * peso, esp: (d.grupo || ref.grupo || "") !== "basicos" && peso > 1 };
   }
+  // --- dias que passaram ---
+  // itens de dias anteriores que ainda contam para hoje: os não feitos e os marcados hoje
+  function __crPend(doc, an, hoje) {
+    let L = [];
+    for (let x of doc.ant)
+      x.d >= doc.cfg.ini &&
+        x.d < hoje &&
+        x.it.forEach((i, idx) => {
+          (i.ok ? i.em === hoje : !i.s && !an.est[i.a]) && L.push({ ...i, d: x.d, idx });
+        });
+    return L;
+  }
+  // Vira o dia: guarda em `ant` o plano de cada dia que passou. O último dia aberto está em `dia`; os que não foram
+  // abertos (ou são de antes de `ant` existir) são recalculados como estariam naquele dia. Devolve o próprio `doc`
+  // quando não há o que mudar.
+  function __crVirar(ed, an, doc, hoje) {
+    if (doc.ate && doc.ate >= hoje) return doc;
+    let primeira = !doc.ate,
+      { cfg, dia } = doc,
+      ant = [...doc.ant],
+      deHoje = dia && dia.d === hoje ? dia : null,
+      sobra = { ...doc.prog }, // estudado que nenhum dia guardado explica: vai para os dias recalculados
+      base = {}, // estudado até o dia que está sendo recalculado
+      soma = (o, a, f) => (o[a] = Math.max(0, (o[a] || 0) + f));
+    for (let i of [...ant.flatMap((x) => x.it), ...(dia?.it || [])]) i.ok && soma(sobra, i.a, -i.f);
+    for (let k in doc.prog) base[k] = Math.max(0, doc.prog[k] - (sobra[k] || 0));
+    for (let i of deHoje?.it || []) i.ok && soma(base, i.a, -i.f);
+    for (let d = primeira || doc.ate < cfg.ini ? cfg.ini : doc.ate; d < hoje && d < cfg.prova; d = __crMais(d, 1)) {
+      if (ant.some((x) => x.d === d)) continue;
+      if (dia && dia.d === d) {
+        ant.push(dia);
+        continue;
+      }
+      if (!__crDia(cfg, d).cap) continue;
+      let est = Object.fromEntries(Object.entries(an.est).filter(([, v]) => !(v >= d))),
+        P = __crPlano(ed, { ...an, est }, { ...doc, prog: base, dia: null, ant }, d),
+        it = (P.dias.find((x) => x.d === d)?.it || []).map((i) => {
+          let ok = (sobra[i.a] || 0) >= i.f - 0.02;
+          ok && (soma(sobra, i.a, -i.f), soma(base, i.a, i.f));
+          return { a: i.a, m: Math.round(i.m), f: +i.f.toFixed(4), ok };
+        });
+      it.length && ant.push({ d, it });
+    }
+    ant.sort((a, b) => (a.d < b.d ? -1 : 1));
+    // o plano de hoje, se foi escolhido antes de os dias anteriores acumularem, não repete o que veio deles
+    if (primeira && deHoje) {
+      let preso = {},
+        it = [];
+      for (let i of __crPend({ ...doc, ant }, an, hoje)) soma(preso, i.a, i.f);
+      for (let i of deHoje.it) {
+        let f = i.ok || !preso[i.a] ? i.f : Math.min(i.f, 1 - (doc.prog[i.a] || 0) - preso[i.a]);
+        f > 0.02 && it.push(f < i.f ? { ...i, f: +f.toFixed(4), m: Math.max(1, Math.round((i.m * f) / i.f)) } : i);
+      }
+      dia = it.length ? { d: hoje, it } : null;
+    }
+    return { ...doc, dia, ant, ate: hoje };
+  }
   // --- o plano ---
   // Devolve { discs, dias, porData, atraso, ... }. `dias` vai do início à prova; os dias antes de `de` (hoje, ou o
   // início) não recebem assuntos. Com `fixo` (o plano de hoje já guardado), o dia de hoje fica como está.
@@ -276,8 +343,9 @@
     }
     // assuntos de cada disciplina, na ordem de estudo, com o tempo do plano inteiro (t0) e o que falta dele (falta)
     let porAss = new Map(),
-      preso = {};
-    for (let i of fixo?.it || []) i.ok || (preso[i.a] = (preso[i.a] || 0) + i.f);
+      preso = {},
+      pend = __crPend(doc, an, hoje);
+    for (let i of [...(fixo?.it || []), ...pend]) i.ok || (preso[i.a] = (preso[i.a] || 0) + i.f);
     let need = 0;
     for (let x of discs) {
       let P = __crPrioridades(x.d, pri),
@@ -366,6 +434,8 @@
       de,
       hoje,
       fixo,
+      // o que ficou de dias anteriores, e o que dele foi feito hoje
+      pend: pend.filter((i) => porAss.get(i.a) && !porAss.get(i.a).d.vista),
       discs,
       dias,
       porAss,
@@ -405,21 +475,34 @@
       return { ...doc, dia: { d: hoje, it: [...feitos, ...novos] } };
     });
   }
-  function __crMarcar(hoje, idx, sim) {
+  // marca ou desmarca o item `idx` do plano do dia `d` (hoje ou um dia que passou)
+  function __crMarcar(d, idx, sim) {
     let doc = __crDoc(),
-      it = doc.dia && doc.dia.d === hoje ? doc.dia.it[idx] : null;
-    if (!it || it.ok === sim) return;
+      hoje = __crISO(new Date()),
+      deHoje = doc.dia && doc.dia.d === d,
+      it = (deHoje ? doc.dia : doc.ant.find((x) => x.d === d))?.it[idx],
+      an = __ciAn();
+    if (!it) return;
     let antes = doc.prog[it.a] || 0,
-      agora = Math.max(0, Math.min(1, antes + (sim ? it.f : -it.f)));
-    __crSave((d) => {
-      let prog = { ...d.prog };
-      agora > 0.001 ? (prog[it.a] = +agora.toFixed(4)) : delete prog[it.a];
-      return { ...d, prog, dia: { ...d.dia, it: d.dia.it.map((x, i) => (i === idx ? { ...x, ok: sim } : x)) } };
-    });
-    // o último pedaço fecha o assunto no Edital; desmarcar reabre
-    let an = __ciAn();
+      agora = it.ok === sim ? antes : Math.max(0, Math.min(1, antes + (sim ? it.f : -it.f)));
+    if (it.ok !== sim)
+      __crSave((x) => {
+        let prog = { ...x.prog },
+          { em, ...resto } = it,
+          troca = (dd) => ({ ...dd, it: dd.it.map((v, i) => (i === idx ? { ...resto, ok: sim, ...(sim && !deHoje ? { em: hoje } : {}) } : v)) });
+        agora > 0.001 ? (prog[it.a] = +agora.toFixed(4)) : delete prog[it.a];
+        return deHoje ? { ...x, prog, dia: troca(x.dia) } : { ...x, prog, ant: x.ant.map((dd) => (dd.d === d ? troca(dd) : dd)) };
+      });
+    // o último pedaço fecha o assunto no Edital; desmarcar reabre (também o que foi marcado direto no Edital)
     sim && agora >= 0.995 && !an.est[it.a] && __ciEstudado(it.a, !0);
-    !sim && antes >= 0.995 && an.est[it.a] && __ciEstudado(it.a, !1);
+    !sim && (antes >= 0.995 || !it.ok) && an.est[it.a] && __ciEstudado(it.a, !1);
+  }
+  // o que ficou de dias anteriores volta para a fila e é dividido pelos próximos dias
+  function __crSoltar(hoje) {
+    return __crSave((doc) => ({
+      ...doc,
+      ant: doc.ant.map((x) => (x.d < hoje ? { ...x, it: x.it.map((i) => (i.ok ? i : { ...i, s: 1 })) } : x)),
+    }));
   }
   function __crFolga(s, sim) {
     return __crSave((doc) => {
@@ -494,7 +577,7 @@
     return n.length > 96 ? n.slice(0, 95).replace(/\s+\S*$/, "").replace(/[.,;:]$/, "") + "…" : n;
   }
   function __crRotulo(s, hoje) {
-    return (s === hoje ? "Hoje, " : s === __crMais(hoje, 1) ? "Amanhã, " : "") + __crSem[__crD(s).getDay()] + " " + __crBR(s);
+    return (s === hoje ? "Hoje, " : s === __crMais(hoje, 1) ? "Amanhã, " : s === __crMais(hoje, -1) ? "Ontem, " : "") + __crSem[__crD(s).getDay()] + " " + __crBR(s);
   }
   // itens do dia agrupados por disciplina, na ordem em que aparecem
   function __crGrupos(P, it) {
@@ -504,7 +587,7 @@
       if (!o) return;
       let g = G.find((g) => g.x === o.d);
       g || G.push((g = { x: o.d, L: [], m: 0 }));
-      g.L.push({ ...i, idx, o });
+      g.L.push({ idx, ...i, o });
       g.m += i.m;
     });
     return G;
@@ -554,6 +637,40 @@
       extra ? h("span", { className: "meta" }, " · ", extra) : null,
     );
   }
+  // o que ficou de dias anteriores, por dia, para marcar no próprio cartão de hoje
+  function __CRPend({ P }) {
+    let h = __rdR.createElement,
+      falta = P.pend.filter((i) => !i.ok).length;
+    if (!P.pend.length) return null;
+    return h(
+      "div",
+      { className: "cr-pend" },
+      h("h3", null, "Ficou de dias anteriores"),
+      [...new Set(P.pend.map((i) => i.d))].map((d) =>
+        h(
+          "div",
+          { key: d },
+          h("p", { className: "cr-pend-d" }, __crRotulo(d, P.hoje)),
+          h(__CRItens, { P, it: P.pend.filter((i) => i.d === d), marcar: (idx, sim) => __crMarcar(d, idx, sim) }),
+        ),
+      ),
+      falta
+        ? h(
+            "div",
+            { className: "mm-btns" },
+            h(
+              "button",
+              {
+                type: "button",
+                className: "qd-btn",
+                onClick: () => confirm("Tirar de hoje o que ficou para trás e dividir pelos próximos dias?") && __crSoltar(P.hoje),
+              },
+              "Dividir pelos próximos dias",
+            ),
+          )
+        : null,
+    );
+  }
   function __CRHoje({ P, doc, an }) {
     let h = __rdR.createElement,
       hoje = P.hoje,
@@ -576,7 +693,7 @@
         "section",
         { className: "cr-hoje" },
         titulo("Folga, " + __crSem[dd.dow] + " " + __crBR(hoje)),
-        h("p", { className: "meta" }, "Nada marcado para hoje. O que falta já está dividido pelos outros dias."),
+        h("p", { className: "meta" }, "Nada marcado para hoje. " + (P.pend.some((i) => !i.ok) ? "O que ficou de dias anteriores volta no próximo dia de estudo." : "O que falta já está dividido pelos outros dias.")),
         h("div", { className: "mm-btns" }, h("button", { type: "button", className: "qd-btn", onClick: () => __crFolga(hoje, !1) }, "Estudar hoje")),
       );
     let discFeita = doc.disc.includes(hoje),
@@ -595,6 +712,8 @@
       "section",
       { className: "cr-hoje" },
       titulo(__crSem[dd.dow][0].toUpperCase() + __crSem[dd.dow].slice(1) + ", " + __crBR(hoje)),
+      h(__CRPend, { P }),
+      P.pend.length && dd.fase === "m" && total ? h("h3", { className: "cr-de-hoje" }, "De hoje") : null,
       dd.fase === "r"
         ? h(
             __rdR.Fragment,
@@ -619,7 +738,7 @@
                 "Em cada assunto: apresentação, depois ramos. Os de incidência baixa, só apresentação ou podcast. No carro: podcast e áudios dos ramos de hoje.",
               ),
             )
-          : h("p", { className: "meta" }, P.need < 1 ? "Você já viu todos os assuntos. Use o tempo para revisar." : dd.cap ? "Montando o dia…" : "Sem matéria nova hoje."),
+          : h("p", { className: "meta" }, P.need < 1 ? (P.pend.some((i) => !i.ok) ? "Sem matéria nova hoje além do que ficou para trás." : "Você já viu todos os assuntos. Use o tempo para revisar.") : dd.cap ? "Montando o dia…" : "Sem matéria nova hoje."),
       dd.rev
         ? h(
             "div",
@@ -672,12 +791,21 @@
         dd.fase === "m" && dd.cap
           ? h("button", { type: "button", className: "qd-btn", onClick: () => (!feitos && !total) || confirm("Escolher de novo o que falta fazer hoje?") ? __crRefazer(hoje) : null }, "Refazer o dia")
           : null,
-        h("button", { type: "button", className: "qd-btn", onClick: () => confirm("Marcar hoje como folga? O que falta é dividido pelos outros dias.") && __crFolga(hoje, !0) }, "Folga hoje"),
+        h("button", { type: "button", className: "qd-btn", onClick: () => confirm("Marcar hoje como folga? O que era de hoje é dividido pelos outros dias.") && __crFolga(hoje, !0) }, "Folga hoje"),
       ),
     );
   }
-  function __CRSemanas({ P }) {
+  // um dia que passou: o que estava no plano e quanto foi feito
+  function __CRIdo({ P, dd, it }) {
     let h = __rdR.createElement,
+      n = it.filter((i) => i.ok).length;
+    if (!it.length) return h("span", { className: "meta" }, dd.fase === "f" ? "Folga" : "Passou");
+    return h(__rdR.Fragment, null, h(__CRDiaResumo, { P, dd: { ...dd, fase: "m", it, rev: !1, disc: !1 } }), h("span", { className: "meta" }, " · ", n === it.length ? "tudo feito" : `${n} de ${it.length} feitos`));
+  }
+  function __CRSemanas({ P, doc, an }) {
+    let h = __rdR.createElement,
+      ido = (d) => (doc.ant.find((x) => x.d === d)?.it || []).map((i, idx) => ({ ...i, idx, ok: i.ok || !!an.est[i.a] })).filter((i) => P.porAss.get(i.a)),
+      atrasados = P.pend.filter((i) => !i.ok).length,
       semanas = [];
     for (let dd of P.dias) (semanas[dd.sem] ||= []).push(dd);
     let atual = Math.max(0, Math.floor(__crEntre(P.cfg.ini, P.de) / 7));
@@ -685,7 +813,7 @@
       "section",
       { className: "cr-sec" },
       h("h2", null, "Semana a semana"),
-      h("p", { className: "meta" }, "Os dias à frente mudam conforme você avança. Toque num dia para ver os assuntos ou marcar folga."),
+      h("p", { className: "meta" }, "Os dias à frente mudam conforme você avança. Toque num dia para ver os assuntos ou marcar folga. Nos dias que passaram dá para marcar o que você já estudou."),
       semanas.map((L, w) => {
         if (!L) return null;
         let min = L.reduce((n, x) => n + x.cap, 0),
@@ -705,7 +833,8 @@
             h(
               "details",
               { className: "cr-dia" + (dd.d === P.hoje ? " hoje" : "") + (dd.d < P.hoje ? " ido" : ""), key: dd.d },
-              h("summary", null, h("b", null, __crRotulo(dd.d, P.hoje)), h("span", { className: "cr-dia-r" }, dd.d < P.de && dd.d !== P.hoje ? h("span", { className: "meta" }, dd.fase === "f" ? "Folga" : "Passou") : h(__CRDiaResumo, { P, dd }))),
+              h("summary", null, h("b", null, __crRotulo(dd.d, P.hoje)), h("span", { className: "cr-dia-r" }, dd.d < P.hoje ? h(__CRIdo, { P, dd, it: ido(dd.d) }) : h(__CRDiaResumo, { P, dd }), dd.d === P.hoje && dd.fase !== "f" && atrasados ? h("span", { className: "meta" }, ` · mais ${atrasados} de dias anteriores`) : null)),
+              dd.d < P.hoje ? h(__CRItens, { P, it: ido(dd.d), marcar: (idx, sim) => __crMarcar(dd.d, idx, sim) }) : null,
               dd.d >= P.de && dd.fase === "m" ? h(__CRItens, { P, it: dd.it }) : null,
               dd.d >= P.hoje && (dd.fase === "m" || dd.fase === "f" || dd.fase === "r")
                 ? h(
@@ -862,12 +991,17 @@
     let h = __rdR.createElement,
       ed = __ciEd(),
       an = __ciAn(),
-      doc = __crDoc(),
       hoje = __crISO(new Date()),
       pronto = __crS.loaded && __ciStore.loaded && __mpStore.loaded,
+      lido = __crDoc(),
+      doc = pronto && ed.discs.length ? __crVirar(ed, an, lido, hoje) : lido,
+      virou = doc !== lido,
       P = __crPlano(ed, an, doc, hoje),
       dd = P.dias.find((x) => x.d === hoje),
-      fixar = pronto && !P.fixo && dd && dd.fase === "m" && dd.it.length > 0;
+      fixar = pronto && !virou && !P.fixo && dd && dd.fase === "m" && dd.it.length > 0;
+    __rdR.useEffect(() => {
+      virou && __crSave((x) => __crVirar(__ciEd(), __ciAn(), x, hoje));
+    }, [virou, hoje]);
     __rdR.useEffect(() => {
       fixar && __crFixarHoje(P);
     }, [fixar, hoje]);
@@ -898,11 +1032,11 @@
               num(Math.max(0, faltam), faltam === 1 ? "dia para a prova" : "dias para a prova"),
               num(`${P.feitos} de ${P.totalAss}`, "assuntos vistos"),
               num(__crHoras(P.cap), "de matéria nova pela frente"),
-              P.atraso >= 60 ? num(__crHoras(P.atraso), "de atraso, já dividido pelos dias que faltam") : hoje >= P.cfg.ini && P.need > 1 ? num("Em dia", "com o plano") : null,
+              P.pend.some((i) => !i.ok) ? num(__crHoras(P.pend.reduce((n, i) => n + (i.ok ? 0 : i.m), 0)), "de dias anteriores, em hoje") : P.atraso >= 60 ? num(__crHoras(P.atraso), "de atraso, já dividido pelos dias que faltam") : hoje >= P.cfg.ini && P.need > 1 ? num("Em dia", "com o plano") : null,
             ),
             __crS.err ? h("p", { className: "cr-erro", role: "alert" }, __crS.err) : null,
             h(__CRHoje, { P, doc, an }),
-            h(__CRSemanas, { P }),
+            h(__CRSemanas, { P, doc, an }),
             h(__CRMaterias, { P }),
             h(__CRAjustes, { P, ed }),
           ),

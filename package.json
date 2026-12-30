@@ -15,6 +15,7 @@
     "dados:empacotar": "node scripts/empacotar-dados.mjs",
     "dados:sincronizar": "node scripts/sincronizar-dados.mjs",
     "test:tempo": "node testes/tempo.mjs",
+    "test:cronograma": "node testes/cronograma.mjs",
     "test:incidencia": "node testes/incidencia.mjs",
     "test:videos": "node testes/videos.mjs",
     "test:podcast": "node testes/podcast.mjs",
