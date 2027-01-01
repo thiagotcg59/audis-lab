@@ -7,8 +7,35 @@
   "functions": {
     "api/sample.js": { "maxDuration": 300 },
     "api/voz.js": { "maxDuration": 60 },
-    "api/sinc.js": { "maxDuration": 60 }
+    "api/sinc.js": { "maxDuration": 60 },
+    "api/lembrete.js": { "maxDuration": 60 }
   },
+  "crons": [
+    { "path": "/api/lembrete", "schedule": "0 0 * * *" },
+    { "path": "/api/lembrete", "schedule": "0 1 * * *" },
+    { "path": "/api/lembrete", "schedule": "0 2 * * *" },
+    { "path": "/api/lembrete", "schedule": "0 3 * * *" },
+    { "path": "/api/lembrete", "schedule": "0 4 * * *" },
+    { "path": "/api/lembrete", "schedule": "0 5 * * *" },
+    { "path": "/api/lembrete", "schedule": "0 6 * * *" },
+    { "path": "/api/lembrete", "schedule": "0 7 * * *" },
+    { "path": "/api/lembrete", "schedule": "0 8 * * *" },
+    { "path": "/api/lembrete", "schedule": "0 9 * * *" },
+    { "path": "/api/lembrete", "schedule": "0 10 * * *" },
+    { "path": "/api/lembrete", "schedule": "0 11 * * *" },
+    { "path": "/api/lembrete", "schedule": "0 12 * * *" },
+    { "path": "/api/lembrete", "schedule": "0 13 * * *" },
+    { "path": "/api/lembrete", "schedule": "0 14 * * *" },
+    { "path": "/api/lembrete", "schedule": "0 15 * * *" },
+    { "path": "/api/lembrete", "schedule": "0 16 * * *" },
+    { "path": "/api/lembrete", "schedule": "0 17 * * *" },
+    { "path": "/api/lembrete", "schedule": "0 18 * * *" },
+    { "path": "/api/lembrete", "schedule": "0 19 * * *" },
+    { "path": "/api/lembrete", "schedule": "0 20 * * *" },
+    { "path": "/api/lembrete", "schedule": "0 21 * * *" },
+    { "path": "/api/lembrete", "schedule": "0 22 * * *" },
+    { "path": "/api/lembrete", "schedule": "0 23 * * *" }
+  ],
   "headers": [
     {
       "source": "/(sw.js|armazem.js|sinc-motor.js|sinc-aparelho.js|sinc-pagina.js|claude-shim.js|app.js|app.css|manifest.webmanifest)",

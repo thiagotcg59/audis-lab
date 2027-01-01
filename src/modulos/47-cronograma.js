@@ -1106,6 +1106,7 @@
               P.pend.some((i) => !i.ok) ? num(__crHoras(P.pend.reduce((n, i) => n + (i.ok ? 0 : i.m), 0)), "de dias anteriores, em hoje") : P.atraso >= 60 ? num(__crHoras(P.atraso), "de atraso, já dividido pelos dias que faltam") : hoje >= P.cfg.ini && P.need > 1 ? num("Em dia", "com o plano") : null,
             ),
             __crS.err ? h("p", { className: "cr-erro", role: "alert" }, __crS.err) : null,
+            h(__LBCartao, null),
             h(__CRHoje, { P, doc, an }),
             h(__CRHist, { P, hist }),
             h(__CRSemanas, { P, doc, an, hist }),
