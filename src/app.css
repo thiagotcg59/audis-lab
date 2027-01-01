@@ -12924,3 +12924,154 @@ dialog.vd[open] {
     13.5px/1.4 Arial,
     sans-serif;
 }
+
+/* Lembrete de estudo e estudo de 5 minutos (módulo 51) */
+.lb {
+  margin-top: 22px;
+  padding: 16px 18px;
+  border-radius: 14px;
+  background: #eef1ea;
+  font:
+    14px/1.45 Arial,
+    sans-serif;
+}
+.lb-t b {
+  display: block;
+  font-size: 16px;
+  color: var(--ink);
+}
+.lb p {
+  margin: 10px 0 0;
+}
+.lb .lb-err {
+  color: #8a3b2e;
+}
+.lb .mm-btns {
+  margin-top: 14px;
+}
+.lb-hs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+.lb-hs button {
+  min-width: 50px;
+  min-height: 40px;
+  border: 1px solid #cfd5c7;
+  border-radius: 999px;
+  background: #fff;
+  color: #35432e;
+  font:
+    600 13px Arial,
+    sans-serif;
+  cursor: pointer;
+}
+.lb-hs button.on {
+  background: #35432e;
+  border-color: #35432e;
+  color: #fff;
+}
+.lb-hs button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+dialog.lb-d {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  border: 0;
+  padding: env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px);
+  background: #fbfbf9;
+  color: var(--ink);
+  outline: 0;
+}
+.lb-s,
+.lb-vazio {
+  box-sizing: border-box;
+  max-width: 620px;
+  min-height: 100%;
+  margin: 0 auto;
+  padding: 20px 22px;
+  display: flex;
+  flex-direction: column;
+  font:
+    19px/1.5 Arial,
+    sans-serif;
+}
+.lb-vazio {
+  justify-content: center;
+}
+.lb-topo {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  margin-bottom: 12px;
+  font-size: 14px;
+  color: var(--muted);
+}
+.lb-topo span:first-child {
+  flex: 1;
+  min-width: 0;
+}
+.lb-c {
+  flex: 1;
+  padding: 30px 0 24px;
+  overflow-wrap: anywhere;
+}
+.lb-c h1,
+.lb-vazio h1 {
+  margin: 0;
+  font:
+    500 30px/1.2 Georgia,
+    "Times New Roman",
+    serif;
+  letter-spacing: 0;
+}
+.lb-c p {
+  margin: 18px 0 0;
+}
+.lb-c .lb-q {
+  font-size: 21px;
+}
+.lb-lac {
+  display: inline-block;
+  width: 110px;
+  height: 1em;
+  border-bottom: 3px solid #516a43;
+}
+.lb-c mark {
+  background: #dfe8d6;
+  color: inherit;
+  font-weight: 700;
+  padding: 0 4px;
+  border-radius: 4px;
+}
+.lb-ex {
+  margin-top: 22px;
+  padding: 16px;
+  border-radius: 12px;
+  background: #eef1ea;
+}
+.lb-ex p {
+  margin: 4px 0 0;
+}
+.lb-fim {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.lb-pe {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.lb-pe .qd-btn {
+  justify-content: center;
+  min-height: 54px;
+  font-size: 17px;
+}

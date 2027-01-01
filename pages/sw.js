@@ -23,17 +23,17 @@ const API = caminho => new URL("api/" + caminho, self.registration.scope).href;
 // O mesmo vale para as vozes da ElevenLabs e do Google (api/voz).
 async function iaDisponivel() {
   try {
-    if (!(await A.lerAjuste("senha-ia"))) return { ia: false, voz: false, vozes: [] };
     const r = await fetch(API("config"), { cache: "no-store" });
-    const c = r.ok ? await r.json() : {};
-    return { ia: c.ia === true, voz: c.voz === true, vozChave: c.vozChave || null, vozes: Array.isArray(c.vozes) ? c.vozes : [] };
+    const c = r.ok ? await r.json() : {}, push = typeof c.push === "string" ? c.push : null;
+    if (!(await A.lerAjuste("senha-ia"))) return { ia: false, voz: false, vozes: [], push: push && "senha" };
+    return { push, ia: c.ia === true, voz: c.voz === true, vozChave: c.vozChave || null, vozes: Array.isArray(c.vozes) ? c.vozes : [] };
   } catch { return { ia: false, voz: false, vozes: [] }; }
 }
 const novoId = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, "0")).join("");
 
 async function atender(req, url) {
   const p = url.pathname, m = req.method;
-  if (m === "GET" && p === "/__config") { const { ia, voz, vozChave, vozes } = await iaDisponivel(); return json(200, { sample: ia, images: ia, ia: ia ? "anthropic" : null, modelos: null, voz, vozChave: vozChave || null, vozes }); }
+  if (m === "GET" && p === "/__config") { const { ia, voz, vozChave, vozes, push } = await iaDisponivel(); return json(200, { sample: ia, images: ia, ia: ia ? "anthropic" : null, modelos: null, voz, vozChave: vozChave || null, vozes, push: push || null }); }
   if (m === "GET" && p === "/__sinc") return json(200, await S.estado());
   if (m === "POST" && p === "/__sinc/agora") { const c = await req.json().catch(() => ({})); return json(200, await S.agora(c && (c.modo === "enviar" || c.modo === "receber") ? c.modo : undefined)); }
   if (m === "GET" && p === "/__db") {
@@ -87,6 +87,12 @@ async function atender(req, url) {
     if (!r.ok && !tipo.includes("json")) return json(502, { code: "upstream_error", message: "A voz não respondeu (" + r.status + ")." });
     return new Response(r.body, { status: r.status, headers: { "content-type": tipo || "audio/mpeg", "cache-control": "no-store" } });
   }
+  if (p === "/__lembrete" && m === "POST") {
+    const senha = await A.lerAjuste("senha-ia");
+    if (!senha) return json(503, { code: "unavailable", message: "Informe a senha em Dados neste aparelho." });
+    const r = await fetch(API("lembrete"), { method: "POST", headers: { "content-type": "application/json", "x-audis-senha": senha }, body: await req.text() });
+    return json(r.status, await r.json().catch(() => ({ message: "O servidor não respondeu (" + r.status + ")." })));
+  }
   return json(404, { message: "não encontrado: " + p });
 }
 
@@ -95,4 +101,30 @@ self.addEventListener("fetch", e => {
   if (url.origin !== self.location.origin) return;
   if (url.pathname.startsWith("/__") || url.pathname.startsWith("/_blob/"))
     e.respondWith(atender(e.request, url).catch(err => json(500, { code: "upstream_error", message: String((err && err.message) || err) })));
+});
+
+// Lembrete de estudo (lembrete/servidor.mjs): chega com o app fechado. Aviso: { vez, t título, b texto, u endereço }.
+self.addEventListener("push", e => e.waitUntil((async () => {
+  let a = {};
+  try { a = e.data.json(); } catch {}
+  const vez = String(a.vez || "");
+  // o mesmo horário não avisa duas vezes
+  if (vez && (await A.lerAjuste("lembrete-vez").catch(() => null)) === vez) return;
+  if (vez) await A.gravarAjuste("lembrete-vez", vez).catch(() => {});
+  await self.registration.showNotification(String(a.t || "Hora de estudar"), {
+    body: String(a.b || "Cinco minutos já contam."), icon: "icones/icone-192.png", lang: "pt-BR",
+    tag: "audis-estudo", renotify: true, data: { u: String(a.u || "/#/rapido") },
+    actions: [{ action: "estudar", title: "Estudar agora" }, { action: "nao", title: "Agora não" }],
+  });
+})()));
+self.addEventListener("notificationclick", e => {
+  e.notification.close();
+  if (e.action === "nao") return;
+  e.waitUntil((async () => {
+    const url = new URL(String((e.notification.data || {}).u || "").replace(/^\//, ""), self.registration.scope).href;
+    if (!url.startsWith(self.registration.scope)) return;
+    const abertas = await self.clients.matchAll({ type: "window" });
+    for (const c of abertas) { try { const n = await c.navigate(url); return await (n || c).focus(); } catch {} }
+    return self.clients.openWindow(url);
+  })());
 });

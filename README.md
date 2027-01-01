@@ -44,6 +44,7 @@ Abra http://127.0.0.1:5173. O app sobe com os seus dados (pasta `dados/`). Depoi
 | `npm run test:cronograma` | Teste do Cronograma: dias que passaram e o que acumula em hoje, com relógio simulado |
 | `npm run test:quadro` | Teste do quadro branco dos ramos em tela de tablet, com caneta e dedos simulados |
 | `npm run test:podcast` | Teste do podcast do mapa (cobertura dos ramos e as duas vozes), com o Claude e as vozes simulados |
+| `npm run test:lembrete` | Teste do lembrete de estudo (horários, aviso com o app fechado e estudo de 5 minutos), com GitHub e avisos simulados |
 | `npm run test:videos` | Teste dos vídeos do assunto, com o Google Drive simulado |
 | `npm run test:incidencia` | Teste da incidência por ramo e por banca, com um relatório e uma resposta do Claude simulados |
 | `npm run test:smoke` | Abre as 14 telas principais num navegador e confere que carregam sem erro. Usa uma cópia dos dados. Precisa de `npm install` e `npx playwright install chromium` |
@@ -73,6 +74,7 @@ src/
     46-apresentacao.js    aba Apresentação do mapa: um filme interativo por página, pronto ou gerado pelo Claude
     49-quadro-branco.js   quadro branco de cada ramo, na aba Explicações do mapa
     50-videos-do-assunto.js  vídeos do assunto, guardados no Google Drive do aluno
+    51-lembrete.js        lembrete no celular e estudo de 5 minutos
   apresentacoes/          apresentações prontas, uma página HTML cada, e _motor.html, o motor das geradas (entram no app.js pelo build)
   90-nucleo-2.js          resto do núcleo: Material, Erros, Professor, Desempenho, Adicionar, rotas
   app.css                 estilos
@@ -81,6 +83,7 @@ dev/
   server.mjs              servidor local (sem dependências)
   claude-shim.js          simula o window.claude do claude.ai
   index.html              página do modo local
+lembrete/                 lembrete de estudo: escolhe a pergunta e manda o aviso (servidor)
 sinc/                     sincronização dos dados com um repositório privado do GitHub
 scripts/build.mjs         junta src/ em dist/
 testes/smoke.mjs          teste rápido das telas
@@ -151,6 +154,16 @@ As pontes (`ia/voz.mjs`) foram testadas contra uma ElevenLabs e um Google simula
 Sem chave, o app funciona normalmente e esconde o que depende de IA.
 
 A ponte foi testada contra uma API simulada (formato dos pedidos, rodadas com ferramentas, imagens, erros, senha). Ainda não rodou contra a API real: o primeiro uso com a sua chave é o teste. Imagens muito pesadas (acima de uns 3 MB) podem não passar pelo limite de envio do Vercel.
+
+## Lembrete de estudo
+
+No **Cronograma**, "Ligar neste aparelho" faz o celular avisar, mesmo com o app fechado, em até três horários por dia (padrão: 8h, 12h e 19h). O aviso traz uma pergunta de um assunto do plano, e o toque abre 5 minutos de estudo.
+
+- **Onde funciona:** só no endereço do Vercel, com a sincronização e a senha ligadas no aparelho. Não precisa de variável nova.
+- **Horário:** o Vercel chama `api/lembrete` de hora em hora (`crons` em `vercel.json`, um agendamento por hora do dia). No plano grátis, o aviso pode sair até o fim da hora escolhida.
+- **Quando não avisa:** se você já estudou desde o aviso anterior, em dia de folga do Cronograma e a partir do dia da prova.
+- **`CRON_SECRET` (opcional):** com essa variável no Vercel, só o próprio Vercel consegue chamar a função.
+- Trocar o `AUDIS_GIT_TOKEN` muda a chave dos avisos: abra o app uma vez em cada aparelho para ele se inscrever de novo.
 
 ## Vídeos do assunto
 
